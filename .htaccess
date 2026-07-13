@@ -1,0 +1,23 @@
+# =====================================================================
+#  CRM SMED · seguridad basica (Apache / LiteSpeed)
+# =====================================================================
+
+# No listar directorios
+Options -Indexes
+
+# Bloquear acceso directo por web a carpetas internas
+RedirectMatch 403 ^/?includes/.*$
+RedirectMatch 403 ^/?database/.*$
+
+# Proteger archivos sensibles
+<FilesMatch "(config\.php|\.sql|\.md|\.gitignore)$">
+  Require all denied
+</FilesMatch>
+
+# La firma del gerente no debe ser descargable por URL (el PDF la lee del servidor)
+<Files "firma-diego.png">
+  Require all denied
+</Files>
+
+# Forzar UTF-8
+AddDefaultCharset UTF-8

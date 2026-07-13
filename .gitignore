@@ -1,0 +1,18 @@
+# Secretos: nunca subir la config real (vive solo en el servidor)
+includes/config.php
+
+# Entorno local de previsualizacion (Docker)
+.devlocal/
+
+# Datos / temporales
+*.log
+.DS_Store
+Thumbs.db
+
+# Archivos de referencia que no van al servidor
+Servicios (1).xlsx
+formato_ejemplo.xlsx
+
+# Firma manuscrita: solo en el servidor (se sube por FTP, nunca al repo).
+# El PDF la lee si existe; si no, se genera sin firma (is_file en cotizacion_pdf.php).
+assets/img/firma-diego.png

@@ -1,0 +1,188 @@
+<?php
+/**
+ * Cabecera y menu de navegacion  ·  CRM SMED
+ * Espera la variable $titulo opcional antes de incluirlo.
+ */
+$u = usuarioActual();
+$pagina = basename($_SERVER['PHP_SELF']);
+$tituloPagina = $titulo ?? 'CRM SMED';
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title><?= e($tituloPagina) ?> · CRM SMED</title>
+  <?php // ?v=<fecha del archivo>: obliga al navegador a recargar el CSS cuando cambia ?>
+  <link rel="stylesheet" href="assets/css/app.css?v=<?= @filemtime(__DIR__ . '/../assets/css/app.css') ?: time() ?>">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar__brand">
+    <span class="logo">SMED</span>
+    <span class="logo__sub">Plataforma interna</span>
+  </div>
+  <?php if ($u): ?>
+  <nav class="topbar__nav">
+<?php $enDocs = in_array($pagina, ['cotizaciones.php','cotizacion_form.php','cotizacion_ver.php'], true);
+      $esOrdenNav = ($_GET['tipo'] ?? '') === 'orden'; ?>
+    <a href="index.php"        class="<?= $pagina === 'index.php' ? 'is-active' : '' ?>">Inicio</a>
+    <a href="cotizaciones.php" class="<?= $enDocs && !$esOrdenNav ? 'is-active' : '' ?>">Cotizaciones</a>
+    <a href="cotizaciones.php?tipo=orden" class="<?= $enDocs && $esOrdenNav ? 'is-active' : '' ?>">Orden de Pago</a>
+    <?php // Servicios y Productos comparten un solo hueco: dentro tienen su propio sub-menu.
+          $enCatalogo = in_array($pagina, ['servicios.php', 'productos.php'], true); ?>
+    <a href="servicios.php" class="<?= $enCatalogo ? 'is-active' : '' ?>">Servicios y Productos</a>
+    <?php $enProy = in_array($pagina, ['proyectos.php', 'proyecto.php'], true); ?>
+    <a href="proyectos.php" class="<?= $enProy ? 'is-active' : '' ?>">Proyectos</a>
+    <?php if (tieneRol('admin')): ?>
+      <a href="sql.php" class="<?= $pagina === 'sql.php' ? 'is-active' : '' ?>">SQL</a>
+    <?php endif; ?>
+  </nav>
+  <div class="topbar__user">
+    <?php
+    // Campanita: clientes en mora o que renuevan en 30 dias. Visible en todo el CRM.
+    $avisosNav = [];
+    try { $avisosNav = avisosSuscripciones(30); } catch (Throwable $e) { /* BD sin migrar */ }
+    $nMora = count(array_filter($avisosNav, fn($a) => $a['estado'] === 'moroso'));
+    ?>
+    <div class="notif">
+      <button type="button" class="notif__btn<?= $avisosNav ? ' has-avisos' : '' ?>" id="btnNotif"
+              aria-label="Avisos" aria-expanded="false"
+              title="<?= $avisosNav ? count($avisosNav) . ' aviso(s)' : 'Sin avisos' ?>">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+        </svg>
+        <?php if ($avisosNav): ?>
+          <span class="notif__badge<?= $nMora ? ' notif__badge--mora' : '' ?>"><?= count($avisosNav) ?></span>
+        <?php endif; ?>
+      </button>
+
+      <div class="notif__panel" id="notifPanel" hidden>
+        <header class="notif__cab">
+          <strong>Avisos</strong>
+          <?php if ($avisosNav): ?>
+            <button type="button" class="notif__limpiar" id="btnNotifTodos">Borrar todos</button>
+          <?php else: ?>
+            <span class="muted">todo al dia</span>
+          <?php endif; ?>
+        </header>
+
+        <p class="notif__vacio" id="notifVacio"<?= $avisosNav ? ' hidden' : '' ?>>
+          Sin clientes en mora ni renovaciones proximas. 👌
+        </p>
+
+        <?php if ($avisosNav): ?>
+          <ul class="notif__lista" id="notifLista">
+            <?php foreach ($avisosNav as $a):
+              $moroso = $a['estado'] === 'moroso';
+              $dias = $a['dias'] !== null ? (int)$a['dias'] : null; ?>
+              <li data-aviso="<?= (int)$a['id'] ?>">
+                <a href="proyecto.php?id=<?= (int)$a['proyecto_id'] ?>" class="notif__item">
+                  <span class="notif__punto<?= $moroso ? ' es-mora' : '' ?>"></span>
+                  <span class="notif__txt">
+                    <strong><?= e($a['cliente_nombre']) ?></strong>
+                    <small class="muted"><?= e(trim(($a['emoji'] ?? '') . ' ' . $a['proyecto'])) ?>
+                      · <?= money($a['precio']) ?>/<?= e($a['periodicidad'] === 'anual' ? 'año' : 'mes') ?></small>
+                    <small class="notif__cuando<?= $moroso ? ' es-mora' : '' ?>">
+                      <?php if ($moroso): ?>En mora
+                      <?php elseif ($dias !== null && $dias < 0): ?>Vencio hace <?= abs($dias) ?> dia(s)
+                      <?php elseif ($dias !== null): ?>Renueva en <?= $dias ?> dia(s)
+                      <?php else: ?>Sin fecha<?php endif; ?>
+                    </small>
+                  </span>
+                </a>
+                <button type="button" class="notif__x" data-borrar="<?= (int)$a['id'] ?>"
+                        title="Descartar este aviso" aria-label="Descartar">&times;</button>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+          <p class="notif__pie">Si la situacion cambia (p.ej. entra en mora), el aviso vuelve a salir.</p>
+        <?php endif; ?>
+
+        <input type="hidden" id="notifCsrf" value="<?= e(csrfToken()) ?>">
+      </div>
+    </div>
+
+    <span class="user__name"><?= e($u['nombre']) ?></span>
+    <span class="badge badge--rol"><?= e($u['rol']) ?></span>
+    <a href="logout.php" class="btn btn--ghost btn--sm">Salir</a>
+  </div>
+  <?php endif; ?>
+</header>
+
+<script>
+(function () {
+  const btn = document.getElementById('btnNotif');
+  const panel = document.getElementById('notifPanel');
+  if (!btn || !panel) return;
+
+  const cerrar = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const abierto = !panel.hidden;
+    panel.hidden = abierto;
+    btn.setAttribute('aria-expanded', String(!abierto));
+  });
+  // Clic fuera o Escape: se cierra.
+  document.addEventListener('click', (ev) => { if (!panel.contains(ev.target)) cerrar(); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrar(); });
+
+  /* --- Descartar avisos --------------------------------------------- */
+  const lista = document.getElementById('notifLista');
+  const vacio = document.getElementById('notifVacio');
+  const badge = btn.querySelector('.notif__badge');
+  const csrf  = document.getElementById('notifCsrf');
+
+  function repintar(restantes) {
+    if (restantes > 0) {
+      badge.textContent = restantes;
+      // Si ya no queda nadie en mora, el contador deja de ser rojo.
+      if (!panel.querySelector('.notif__punto.es-mora')) badge.classList.remove('notif__badge--mora');
+    } else {
+      badge?.remove();
+      btn.classList.remove('has-avisos');
+      lista?.remove();
+      panel.querySelector('.notif__pie')?.remove();
+      document.getElementById('btnNotifTodos')?.remove();
+      vacio.hidden = false;
+    }
+  }
+
+  async function descartar(id, todos) {
+    const datos = new FormData();
+    datos.append('_csrf', csrf.value);
+    if (todos) datos.append('todos', '1'); else datos.append('id', id);
+
+    try {
+      const r = await fetch('aviso_ocultar.php', { method: 'POST', body: datos });
+      const d = await r.json();
+      if (!d.ok) return;
+      if (todos) {
+        lista?.querySelectorAll('li').forEach((li) => li.remove());
+      } else {
+        panel.querySelector(`li[data-aviso="${id}"]`)?.remove();
+      }
+      repintar(d.restantes);
+    } catch (e) { /* sin conexion: no pasa nada, sigue el aviso */ }
+  }
+
+  panel.querySelectorAll('[data-borrar]').forEach((b) =>
+    b.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();   // no navegar al proyecto
+      descartar(b.dataset.borrar, false);
+    }));
+
+  document.getElementById('btnNotifTodos')?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    descartar(null, true);
+  });
+})();
+</script>
+<main class="container">
+<?php foreach (tomarFlash() as $f): ?>
+  <div class="flash flash--<?= e($f['tipo']) ?>"><?= e($f['msg']) ?></div>
+<?php endforeach; ?>

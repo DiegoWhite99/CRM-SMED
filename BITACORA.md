@@ -1,0 +1,138 @@
+# Bitácora · CRM SMED
+
+Registro fechado del trabajo en el proyecto. Entrada más reciente arriba.
+
+## 2026-07-12
+
+Se retoma el proyecto tras la pausa de junio. Tres cambios:
+
+- **Margen de utilidad libre (se quita el mínimo del 30%).** Antes el servidor forzaba
+  un margen ≥ 30% (`max()` en `precioVenta()` y en el JS). Ahora el porcentaje se asigna
+  libremente por línea, en el rango 0–99%; el 30% queda solo como **valor sugerido** al
+  crear una línea nueva. Constante `MARGEN_MINIMO` → `MARGEN_SUGERIDO` + `MARGEN_MAXIMO`.
+  *Verificado:* una línea al 15% guarda 117.647 y al 0% guarda 100.000 (antes ambas
+  se forzaban a 142.857).
+- **Cotizaciones y Órdenes de Pago.** Se añade filtro por **rango de fechas** y **rango de
+  total** (además del buscador y estado que ya existían), con resumen de resultados y suma.
+  Nuevo **borrado en lote** con casillas + *Seleccionar todo*, conservando el botón
+  *Eliminar* por fila. El rol `gerencia` ya puede eliminar (antes solo `admin`).
+- **Módulo 3: bitácora y consola SQL** (`logs.php` y `sql.php`, solo `admin`). Nueva tabla
+  `auditoria` (`database/04_logs.sql`) y helper `registrarLog()` enganchado a login,
+  servicios, productos y cotizaciones/órdenes. La consola SQL es de **solo lectura** y está
+  blindada (un solo `SELECT`, sin comentarios, `LIMIT 200`, y soporta un usuario MySQL
+  `db_ro` sin permisos de escritura). *Verificado:* se rechazan `DELETE`, `UPDATE`,
+  `;  DROP`, comentarios `--` e `INTO OUTFILE`.
+
+- **Asuntos que filtran el catálogo + campo Detalle.** El *Asunto* era texto libre. Ahora es
+  un **desplegable** ("PC Gamer", "Cableado de red"…) y al elegirlo el selector *"Agregar del
+  catálogo"* se filtra y muestra solo los servicios/productos de ese trabajo (PC Gamer →
+  8 servicios y 2 productos, en vez de los 81 del catálogo). Tablas `asuntos` y `asunto_items`
+  con FK `cotizaciones.asunto_id` (`database/07_asuntos.sql`), sembradas con 6 tipos.
+  Se llegó a crear una pantalla `asuntos.php` para gestionarlos, pero **se eliminó**: quedó
+  redundante en cuanto los tres botones del formulario (Guardar / Catálogo / Eliminar) ya
+  hacían lo mismo sin salir de la cotización. Un hueco menos en el menú.
+  En la primera versión el asunto salía **duplicado** (el desplegable y el texto libre decían
+  lo mismo). Corregido: ahora el segundo campo es *"¿No está en la lista?"* con un botón
+  **Guardar** que da de alta el asunto **al instante** (`asunto_add.php`, JSON + CSRF) y lo
+  deja seleccionado en el desplegable sin recargar la página ni perder el formulario. Queda
+  en la tabla `asuntos` para las próximas cotizaciones; si el nombre ya existe se reutiliza
+  en vez de duplicar. Los dos campos son excluyentes: al usar uno, el otro se limpia solo.
+  Al crear un asunto nuevo se abre un **panel con casillas** para marcarle ahí mismo su
+  catálogo (`asunto_items.php`), sin salir de la cotización. El panel se puede abrir también
+  para **cualquier asunto ya existente**, con el botón **Catálogo (n)** junto al desplegable:
+  llega con sus ítems ya marcados y el número indica cuántos lleva. Se descartó adivinarlo por
+  palabras clave: con "Software" colaba servicios que no venían a cuento y con "PC Gamer"
+  no encontraba **ninguno** (la palabra "gamer" no aparece en el catálogo). Si se pulsa
+  *Ahora no*, el asunto queda sin catálogo y el selector muestra todo (en vez de quedarse
+  vacío) hasta que se le marquen ítems.
+  Se añade también un botón **Eliminar** junto al desplegable (`asunto_del.php`, solo `admin`):
+  borra el asunto de la lista con confirmación, y las cotizaciones que lo usaban conservan su
+  texto — solo pierden la FK (`ON DELETE SET NULL`). Verificado que no se pierde nada.
+  Las categorías (Smed Support/Dev/Networks/Guard) se quedan como están: son líneas de
+  negocio, no tipos de trabajo.
+- **Módulo 4: Proyectos (plataformas SaaS)** — `database/09_proyectos.sql`, `proyectos.php`,
+  `proyecto.php`, `includes/proyectos.php`. Se modeló el negocio de plataformas con dos
+  conceptos: **proyecto** (la plataforma que SMED vende) y **suscripción** (el cliente B2B/B2C
+  que la compró, con plan, cuota, periodicidad y renovación). De ahí sale el **MRR** (la cuota
+  anual se lleva a mes; solo cuentan las activas).
+  Grid de tarjetas con **estado de actividad real** (ping `HEAD` con timeout 6s, cacheado 5 min
+  para no machacar los servidores en cada F5; nunca lanza excepciones, una plataforma caída no
+  puede tumbar el CRM). Tarjeta **+ Nuevo proyecto**: nombre + link y se crea el espacio, con
+  primer ping incluido.
+  Sembrado con las plataformas reales de `smedtech.com.co`: Bakery (producción), Sports (beta)
+  y Academy / Home / Agro (en desarrollo, sin URL).
+  Conectado con lo que ya existía: MRR en *Gráficos y métricas* y botón para convertir una
+  **cotización aprobada en suscripción**.
+  Los avisos empezaron como un banner rojo en Proyectos y un panel en Inicio; se sustituyeron
+  por una **campanita en la barra superior** (`includes/layout_header.php`), visible desde toda
+  la app, con contador rojo si hay mora y ámbar si solo hay renovaciones. Cada aviso enlaza a
+  su plataforma. Menos ruido y siempre a la vista.
+  Después se añadió **descartar avisos** (× por aviso o *Borrar todos*, `aviso_ocultar.php`,
+  tabla `avisos_ocultos`): el descarte es por usuario y guarda una **firma** del aviso
+  (estado + fecha de renovación), de modo que si la situación cambia el aviso **reaparece**.
+  Verificado: al pasar un cliente descartado a *mora*, el aviso vuelve a salir.
+- **Dashboard en Proyectos + estado "en negociación"** (`database/10_negociacion_avisos.sql`).
+  Nuevo estado `negociacion` en el embudo (`negociación → prueba → pagando → mora → cancelado`).
+  Los de negociación son **pipeline**: ingreso *potencial*, nunca se suman al MRR real.
+  El dashboard se ordenó por prioridad de lectura: (1) el dinero — ingreso al mes, proyección
+  al año, *podrías ganar* si cierras las negociaciones, *no estás cobrando* por la mora;
+  (2) los conteos — plataformas, clientes, **empresas B2B** y **personas B2C**, cada una con
+  activas y en negociación; (3) el embudo visual.
+- **Gráficos y métricas dentro de SQL** (`sql.php#metricas`, consultas en
+  `includes/metricas.php`). Cifras de cabecera (cotizado, aprobado, utilidad, conversión,
+  órdenes por cobrar) y gráficos de barras: cotizado por mes, cotizaciones por estado,
+  top clientes, top servicios/productos y top asuntos. **Sin librerías externas** — HTML/CSS
+  puro, así no hay CDN que el `.htaccess` o un CSP bloqueen. Paleta validada para daltonismo
+  (ΔE 28.6) y toda barra lleva etiqueta y valor visibles, nunca color a secas.
+  Al renderizarlo y mirarlo aparecieron **dos fallos que los números no delataban**:
+  (1) **doble conteo** — los rankings sumaban la cotización *y* su orden de pago, que es una
+  copia del mismo trabajo (un cliente aparecía con el doble de facturación); ahora se cuenta
+  cada trabajo una vez (cotizaciones + órdenes directas). (2) los estados con **0** pintaban
+  una barrita de color, aparentando datos donde no había.
+- **Menú más corto: Servicios y Productos comparten un solo enlace.** Ocupaban dos huecos del
+  nav. Ahora hay un único **"Servicios y Productos"** y dentro un sub-menú de pestañas
+  (`includes/subnav_catalogo.php`) para saltar entre ambos. No se fusionó el código: cada
+  pantalla sigue en su archivo, solo comparten la barra de pestañas. El menú pasa de 7 a 6
+  entradas.
+- **Arreglo de fondo: la orden de pago generada desde una cotización no existía.** El botón
+  "Orden de pago" de una cotización aprobada **solo imprimía un PDF**: no creaba registro, no
+  salía en el listado de Órdenes, y su número `OP-` se inventaba al vuelo a partir del id de
+  la cotización. Ahora el botón **"Generar orden de pago"** crea una **orden real**
+  (`tipo='orden'`) con su propio número, copia de los ítems y una **FK `origen_id`** hacia la
+  cotización (`database/05_orden_origen.sql`). Con guarda anti-duplicado (si ya existe, lleva
+  a ella) y `ON DELETE SET NULL` para que la orden sobreviva si se borra la cotización.
+  El PDF ya usa el número guardado y cita la cotización de origen.
+- **Vistas `orden_de_pago` y `cotizacion`** (`database/06_vistas.sql`) — tablas virtuales para
+  poder escribir `SELECT * FROM orden_de_pago` en la consola sin duplicar datos. Se decidió
+  **no** crear una tabla física separada: cotización y orden comparten estructura e ítems, y
+  separarlas obligaba a duplicar todas las columnas y una segunda tabla de ítems.
+- **Consola SQL en cuadro negro + Gestor de eventos en la misma página.** El `textarea` salía
+  blanco porque la regla `.field textarea` de `app.css` pisaba a `.sql-box`. Ahora es un
+  cuadro **negro grande** (340px de alto) con letra **verde monoespaciada**, y los resultados
+  salen en tabla sobre el mismo fondo negro (`Ctrl + Enter` ejecuta). La bitácora deja de ser
+  una pantalla aparte y pasa a llamarse **"Gestor de eventos"**, justo debajo de la consola
+  en `sql.php` (sin pestañas). `logs.php` queda como redirección para no romper enlaces.
+- **Arreglo: el PDF de la orden de pago no mostraba el trabajo realizado.** La plantilla
+  de orden (`cotizacion_pdf.php`) nunca imprimía el campo `notas` —el que en el formulario
+  se llama *"Trabajo realizado / observaciones"*—, aunque la plantilla de cotización sí lo
+  hacía. Se añade el bloque **TRABAJO REALIZADO** entre los ítems y el total, respetando
+  los saltos de línea. *Verificado* generando un PDF real y extrayendo su texto.
+
+Archivos tocados: `includes/functions.php`, `includes/db.php`, `includes/auth.php`,
+`includes/audit.php` (nuevo), `includes/bootstrap.php`, `includes/layout_header.php`,
+`includes/config.example.php`, `cotizaciones.php`, `cotizacion_form.php`, `servicios.php`,
+`productos.php`, `index.php`, `logs.php` (nuevo), `sql.php` (nuevo), `cotizacion_pdf.php`,
+`assets/js/cotizador.js`, `assets/css/app.css`, `database/04_logs.sql` (nuevo).
+
+## 2026-06-29
+
+- **Documentación de arranque local.** Se añadió al [README](README.md) la sección
+  *"Arrancar el servidor en local (Docker)"* con el método real (`docker run`, sin
+  Docker Compose): caso A (día a día, `docker start crm-db` + `docker start crm-web`)
+  y caso B (crear los contenedores desde cero).
+- **Servidor levantado y verificado.** Se arrancaron los contenedores `crm-db` y
+  `crm-web` (red `crmsmed`). App respondiendo en `http://localhost:8080`
+  (`/` → `/login.php`, sin errores). Admin demo: `admin@smed.local` / `demo12345`.
+- Se confirmó que el entorno local **no usa Docker Compose** (el plugin no está
+  instalado); se documentaron los comandos `docker run` reconstruidos a partir de
+  los contenedores existentes.
