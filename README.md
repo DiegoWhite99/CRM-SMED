@@ -197,6 +197,10 @@ Una sola pantalla (`sql.php`) con **tres bloques**, enlazados desde un sub-menú
 - **Consola SQL** — cuadro negro grande con letra verde monoespaciada para lanzar
   consultas de **solo lectura** y ver el resultado en tabla, con ejemplos precargados.
   `Ctrl + Enter` ejecuta.
+- **Limpiar consultas SQL** — el Gestor de eventos se ensucia con las consultas que uno mismo
+  lanza. Un botón (solo `admin`) las purga. **Nunca borra** los borrados, ediciones, logins ni
+  los **intentos rechazados** — esos son la señal de alarma y se conservan. La propia purga
+  queda registrada: quién la hizo y cuántas borró.
 - **Gráficos y métricas** (`sql.php#metricas`) — panel de negocio, sin librerías externas
   (HTML/CSS puro). Cifras de cabecera (cotizado, aprobado, utilidad, conversión, órdenes
   por cobrar) y cuatro gráficos: cotizado por mes (12 meses), cotizaciones por estado,

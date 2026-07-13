@@ -75,6 +75,36 @@ function conLimite(string $sql): string
     return $sql . ' LIMIT ' . SQL_MAX_FILAS;
 }
 
+/* ----------------------------------------------------------------- *
+ *  PURGAR el ruido de la bitacora: las consultas SQL que uno mismo
+ *  lanza ensucian el registro. Se borran SOLO esas.
+ *
+ *  NO se tocan: borrados, ediciones, logins ni los intentos de consulta
+ *  RECHAZADOS (esos son señal de alarma y deben quedarse).
+ *  La propia purga queda registrada: quien la hizo y cuantas borro.
+ * ----------------------------------------------------------------- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['op'] ?? '') === 'purgar_sql') {
+    verificarCsrf();
+    requireRol('admin');   // borrar bitacora es cosa de admin
+
+    $st = db()->prepare(
+        "DELETE FROM auditoria
+          WHERE accion = 'consulta_sql'
+            AND (datos IS NULL OR datos NOT LIKE '%rechazada%')"
+    );
+    $st->execute();
+    $n = $st->rowCount();
+
+    registrarLog('eliminar', 'sistema', null,
+        "Purga de la bitacora: $n consulta(s) SQL borradas (se conservan las rechazadas)",
+        ['purgadas' => $n]);
+
+    flash($n > 0
+        ? "$n consulta(s) SQL borradas del registro."
+        : 'No habia consultas SQL que borrar.');
+    redirect('sql.php#eventos');
+}
+
 /* ================================================================= *
  *  BLOQUE 1 · CONSOLA SQL
  * ================================================================= */
@@ -148,6 +178,7 @@ $totalEv = 0;
 $eventos = [];
 $usuarios = [];
 $paginas = 1;
+$purgables = 0;
 
 $where  = [];
 $params = [];
@@ -175,6 +206,13 @@ try {
     );
     $st->execute($params);
     $eventos = $st->fetchAll();
+
+    // Cuantas consultas SQL se pueden purgar (las rechazadas NO se cuentan).
+    $purgables = (int) db()->query(
+        "SELECT COUNT(*) FROM auditoria
+          WHERE accion = 'consulta_sql'
+            AND (datos IS NULL OR datos NOT LIKE '%rechazada%')"
+    )->fetchColumn();
 } catch (PDOException $e) {
     $tablaLista = false;
 }
@@ -422,7 +460,17 @@ $colorEstado = [
 
 <!-- ========================= GESTOR DE EVENTOS ========================= -->
 <section class="eventos" id="eventos">
-  <h2>Gestor de eventos</h2>
+  <div class="page-head" style="margin-bottom:6px">
+    <h2 style="margin:0">Gestor de eventos</h2>
+    <?php if ($purgables > 0 && tieneRol('admin')): ?>
+      <form method="post" class="inline"
+            onsubmit="return confirm('Borrar <?= $purgables ?> consulta(s) SQL del registro?\n\nNO se tocan los borrados, ediciones, logins ni los intentos rechazados.');">
+        <?= csrfField() ?>
+        <input type="hidden" name="op" value="purgar_sql">
+        <button class="btn btn--ghost btn--sm">Limpiar consultas SQL (<?= $purgables ?>)</button>
+      </form>
+    <?php endif; ?>
+  </div>
   <p class="muted">Quien hizo que y cuando: creaciones, ediciones, borrados, cambios de
     estado, inicios de sesion y consultas SQL.</p>
 
