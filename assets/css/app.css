@@ -20,9 +20,12 @@ small{color:var(--gris)}
 .topbar{display:flex;align-items:center;gap:16px;background:var(--blanco);
   padding:12px 24px;border-bottom:1px solid var(--linea);box-shadow:var(--sombra);
   position:sticky;top:0;z-index:10;flex-wrap:wrap}
-.topbar__brand{display:flex;flex-direction:column;line-height:1.1}
-.logo{font-weight:800;letter-spacing:1px;color:var(--azul);font-size:1.25rem}
-.logo__sub{font-size:.7rem;color:var(--gris);text-transform:uppercase;letter-spacing:.5px}
+.topbar__brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
+.topbar__brand:hover{text-decoration:none;opacity:.85}
+.topbar__logo{width:38px;height:38px;object-fit:contain;flex-shrink:0}
+.topbar__nombre{display:flex;flex-direction:column;line-height:1.15}
+.logo{font-weight:800;letter-spacing:.5px;color:var(--azul);font-size:1rem;white-space:nowrap}
+.logo__sub{font-size:.66rem;color:var(--gris);text-transform:uppercase;letter-spacing:.9px;white-space:nowrap}
 .topbar__nav{display:flex;gap:2px;flex:1;flex-wrap:wrap}
 .topbar__nav a{padding:8px 11px;border-radius:8px;color:var(--tinta);font-weight:500;
   font-size:.9rem;white-space:nowrap}
@@ -121,7 +124,8 @@ small{color:var(--gris)}
 .login-card{background:#fff;border:1px solid var(--linea);border-radius:14px;
   box-shadow:var(--sombra);padding:32px;width:100%;max-width:380px}
 .login-card__brand{text-align:center;margin-bottom:22px}
-.login-card__brand .logo{font-size:1.8rem}
+.login-card__brand .logo{font-size:1.35rem;display:block}
+.login-card__logo{width:72px;height:72px;object-fit:contain;margin-bottom:10px}
 .login-card__brand p{margin:4px 0 0;color:var(--gris);font-size:.85rem}
 
 .tag--rechazada{background:#fdeaea;color:var(--error)}

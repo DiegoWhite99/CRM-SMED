@@ -40,13 +40,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Setup · CRM SMED</title>
+  <title>Setup · SMED Technology</title>
+  <link rel="icon" type="image/x-icon" href="assets/img/icons/SmedOfficial.ico">
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body class="login-body">
   <div class="login-card">
     <div class="login-card__brand">
-      <span class="logo">SMED</span>
+      <img src="assets/img/logo-nav.png" alt="SMED Technology" class="login-card__logo" width="72" height="72">
+      <span class="logo">SMED TECHNOLOGY</span>
       <p>Crear administrador</p>
     </div>
     <?php if ($ok): ?>

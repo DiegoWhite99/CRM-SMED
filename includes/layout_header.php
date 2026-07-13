@@ -13,16 +13,24 @@ $tituloPagina = $titulo ?? 'CRM SMED';
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title><?= e($tituloPagina) ?> · CRM SMED</title>
+  <title><?= e($tituloPagina) ?> · SMED Technology</title>
+
+  <link rel="icon" type="image/x-icon" href="assets/img/icons/SmedOfficial.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+
   <?php // ?v=<fecha del archivo>: obliga al navegador a recargar el CSS cuando cambia ?>
   <link rel="stylesheet" href="assets/css/app.css?v=<?= @filemtime(__DIR__ . '/../assets/css/app.css') ?: time() ?>">
 </head>
 <body>
 <header class="topbar">
-  <div class="topbar__brand">
-    <span class="logo">SMED</span>
-    <span class="logo__sub">Plataforma interna</span>
-  </div>
+  <a class="topbar__brand" href="index.php">
+    <img src="assets/img/logo-nav.png" alt="SMED Technology" class="topbar__logo" width="44" height="44">
+    <span class="topbar__nombre">
+      <span class="logo">SMED TECHNOLOGY</span>
+      <span class="logo__sub">Plataforma CRM</span>
+    </span>
+  </a>
   <?php if ($u): ?>
   <nav class="topbar__nav">
 <?php $enDocs = in_array($pagina, ['cotizaciones.php','cotizacion_form.php','cotizacion_ver.php'], true);
