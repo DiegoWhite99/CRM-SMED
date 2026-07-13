@@ -50,6 +50,14 @@ Se retoma el proyecto tras la pausa de junio. Tres cambios:
   texto — solo pierden la FK (`ON DELETE SET NULL`). Verificado que no se pierde nada.
   Las categorías (Smed Support/Dev/Networks/Guard) se quedan como están: son líneas de
   negocio, no tipos de trabajo.
+- **Menú desplegable + modo oscuro.** El nav horizontal ya no cabía (7 secciones): ahora es un
+  **botón desplegable** que muestra la sección actual y abre el panel con todas (clic fuera o
+  `Esc` cierra). Y un **botón de tema** (sol/luna) junto a la campanita: claro/oscuro, se
+  recuerda en el navegador (`localStorage`) y respeta la preferencia del sistema la primera
+  vez; se aplica **antes de pintar** para que no haya destello blanco. Para que el oscuro no
+  se rompiera, primero se convirtieron ~30 colores fijos del CSS en variables semánticas
+  (`--superficie`, `--input-bg`, `--hover`…). El logo (negro) se invierte en oscuro con
+  `filter:invert`. La consola SQL no cambia: una terminal es negra en ambos temas.
 - **Módulo 5: Admin — usuarios y permisos granulares** (`database/11_permisos.sql`,
   `includes/permisos.php`, `usuarios.php`). Era el hueco más grave del sistema: había **1 solo
   usuario** y **ninguna forma de dar de alta a nadie** sin entrar por SQL (factor bus = 1).

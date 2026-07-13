@@ -19,6 +19,15 @@ $tituloPagina = $titulo ?? 'CRM SMED';
   <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 
+  <?php // Se aplica el tema ANTES de pintar: si no, se ve un destello blanco al cargar. ?>
+  <script>
+    (function () {
+      var t = localStorage.getItem('tema');
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+      if (t === 'oscuro') document.documentElement.dataset.tema = 'oscuro';
+    })();
+  </script>
+
   <?php // ?v=<fecha del archivo>: obliga al navegador a recargar el CSS cuando cambia ?>
   <link rel="stylesheet" href="assets/css/app.css?v=<?= @filemtime(__DIR__ . '/../assets/css/app.css') ?: time() ?>">
 </head>
@@ -31,8 +40,21 @@ $tituloPagina = $titulo ?? 'CRM SMED';
       <span class="logo__sub">Plataforma CRM</span>
     </span>
   </a>
+
   <?php if ($u): ?>
-  <nav class="topbar__nav">
+  <button type="button" class="menu-btn" id="btnMenu" aria-expanded="false" aria-controls="mainNav">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" aria-hidden="true">
+      <path d="M3 6h18M3 12h18M3 18h18"/>
+    </svg>
+    <span id="menuActual">Menu</span>
+    <svg class="menu-btn__flecha" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 9l6 6 6-6"/>
+    </svg>
+  </button>
+
+  <nav class="topbar__nav" id="mainNav" hidden>
 <?php $enDocs = in_array($pagina, ['cotizaciones.php','cotizacion_form.php','cotizacion_ver.php'], true);
       $esOrdenNav = ($_GET['tipo'] ?? '') === 'orden'; ?>
     <?php // El menu solo muestra lo que el usuario puede abrir. ?>
@@ -63,6 +85,18 @@ $tituloPagina = $titulo ?? 'CRM SMED';
     <?php endif; ?>
   </nav>
   <div class="topbar__user">
+    <button type="button" class="tema-btn" id="btnTema" title="Cambiar entre claro y oscuro" aria-label="Cambiar tema">
+      <svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>
+      </svg>
+      <svg class="luna" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+    </button>
+
     <?php
     // Campanita: clientes en mora o que renuevan en 30 dias. Visible en todo el CRM.
     $avisosNav = [];
@@ -137,6 +171,42 @@ $tituloPagina = $titulo ?? 'CRM SMED';
 </header>
 
 <script>
+/* --- Tema claro / oscuro (se recuerda en el navegador) --------------- */
+(function () {
+  const btn = document.getElementById('btnTema');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const oscuro = document.documentElement.dataset.tema === 'oscuro';
+    if (oscuro) delete document.documentElement.dataset.tema;
+    else document.documentElement.dataset.tema = 'oscuro';
+    localStorage.setItem('tema', oscuro ? 'claro' : 'oscuro');
+  });
+})();
+
+/* --- Menu desplegable ------------------------------------------------ */
+(function () {
+  const btn = document.getElementById('btnMenu');
+  const nav = document.getElementById('mainNav');
+  if (!btn || !nav) return;
+
+  // El boton muestra en que seccion estas.
+  const activo = nav.querySelector('a.is-active');
+  if (activo) document.getElementById('menuActual').textContent = activo.textContent.trim();
+
+  const cerrar = () => { nav.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const abierto = !nav.hidden;
+    nav.hidden = abierto;
+    btn.setAttribute('aria-expanded', String(!abierto));
+  });
+  document.addEventListener('click', (ev) => {
+    if (!nav.contains(ev.target) && ev.target !== btn) cerrar();
+  });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrar(); });
+})();
+
+/* --- Campanita de avisos --------------------------------------------- */
 (function () {
   const btn = document.getElementById('btnNotif');
   const panel = document.getElementById('notifPanel');
