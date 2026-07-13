@@ -50,6 +50,18 @@ Se retoma el proyecto tras la pausa de junio. Tres cambios:
   texto — solo pierden la FK (`ON DELETE SET NULL`). Verificado que no se pierde nada.
   Las categorías (Smed Support/Dev/Networks/Guard) se quedan como están: son líneas de
   negocio, no tipos de trabajo.
+- **Módulo 5: Admin — usuarios y permisos granulares** (`database/11_permisos.sql`,
+  `includes/permisos.php`, `usuarios.php`). Era el hueco más grave del sistema: había **1 solo
+  usuario** y **ninguna forma de dar de alta a nadie** sin entrar por SQL (factor bus = 1).
+  Ahora hay pantalla **Admin** para crear/eliminar usuarios, activarlos con un interruptor y
+  darles permisos **con casillas** (11 permisos en 5 grupos: cotizaciones, catálogo, proyectos,
+  datos/reportes y administración). El menú solo muestra lo que cada uno puede abrir, pero la
+  barrera real está **en el servidor** (`requierePermiso()`): un usuario sin permiso que escriba
+  la URL a mano recibe **403** — verificado con un usuario de prueba.
+  Salvaguardas: el rol `admin` lo puede todo siempre (no se le pueden quitar permisos), nadie
+  puede eliminarse/desactivarse/degradarse a sí mismo, y no se puede borrar al último admin
+  activo. La contraseña **no** va en la migración (el repo es público): los usuarios se crean
+  desde la propia pantalla.
 - **Módulo 4: Proyectos (plataformas SaaS)** — `database/09_proyectos.sql`, `proyectos.php`,
   `proyecto.php`, `includes/proyectos.php`. Se modeló el negocio de plataformas con dos
   conceptos: **proyecto** (la plataforma que SMED vende) y **suscripción** (el cliente B2B/B2C

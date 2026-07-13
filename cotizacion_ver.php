@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
-requireLogin();
+requierePermiso('cotizaciones');
 
 $id = (int)($_GET['id'] ?? 0);
 

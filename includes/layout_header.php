@@ -27,16 +27,31 @@ $tituloPagina = $titulo ?? 'CRM SMED';
   <nav class="topbar__nav">
 <?php $enDocs = in_array($pagina, ['cotizaciones.php','cotizacion_form.php','cotizacion_ver.php'], true);
       $esOrdenNav = ($_GET['tipo'] ?? '') === 'orden'; ?>
-    <a href="index.php"        class="<?= $pagina === 'index.php' ? 'is-active' : '' ?>">Inicio</a>
-    <a href="cotizaciones.php" class="<?= $enDocs && !$esOrdenNav ? 'is-active' : '' ?>">Cotizaciones</a>
-    <a href="cotizaciones.php?tipo=orden" class="<?= $enDocs && $esOrdenNav ? 'is-active' : '' ?>">Orden de Pago</a>
+    <?php // El menu solo muestra lo que el usuario puede abrir. ?>
+    <a href="index.php" class="<?= $pagina === 'index.php' ? 'is-active' : '' ?>">Inicio</a>
+
+    <?php if (puede('cotizaciones')): ?>
+      <a href="cotizaciones.php" class="<?= $enDocs && !$esOrdenNav ? 'is-active' : '' ?>">Cotizaciones</a>
+      <a href="cotizaciones.php?tipo=orden" class="<?= $enDocs && $esOrdenNav ? 'is-active' : '' ?>">Orden de Pago</a>
+    <?php endif; ?>
+
     <?php // Servicios y Productos comparten un solo hueco: dentro tienen su propio sub-menu.
           $enCatalogo = in_array($pagina, ['servicios.php', 'productos.php'], true); ?>
-    <a href="servicios.php" class="<?= $enCatalogo ? 'is-active' : '' ?>">Servicios y Productos</a>
+    <?php if (puede('catalogo')): ?>
+      <a href="servicios.php" class="<?= $enCatalogo ? 'is-active' : '' ?>">Servicios y Productos</a>
+    <?php endif; ?>
+
     <?php $enProy = in_array($pagina, ['proyectos.php', 'proyecto.php'], true); ?>
-    <a href="proyectos.php" class="<?= $enProy ? 'is-active' : '' ?>">Proyectos</a>
-    <?php if (tieneRol('admin')): ?>
+    <?php if (puede('proyectos')): ?>
+      <a href="proyectos.php" class="<?= $enProy ? 'is-active' : '' ?>">Proyectos</a>
+    <?php endif; ?>
+
+    <?php if (puede('sql') || puede('reportes') || puede('eventos')): ?>
       <a href="sql.php" class="<?= $pagina === 'sql.php' ? 'is-active' : '' ?>">SQL</a>
+    <?php endif; ?>
+
+    <?php if (puede('usuarios')): ?>
+      <a href="usuarios.php" class="<?= $pagina === 'usuarios.php' ? 'is-active' : '' ?>">Admin</a>
     <?php endif; ?>
   </nav>
   <div class="topbar__user">

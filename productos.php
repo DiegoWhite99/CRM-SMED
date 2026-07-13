@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
-requireLogin();
+requierePermiso('catalogo');
 
 $accion = $_GET['accion'] ?? 'lista';
 

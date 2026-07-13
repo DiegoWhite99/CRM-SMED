@@ -4,7 +4,7 @@
  * Usa Dompdf (lib/dompdf). Descarga por defecto; ?dl=0 lo muestra en el navegador.
  */
 require __DIR__ . '/includes/bootstrap.php';
-requireLogin();
+requierePermiso('cotizaciones');
 require __DIR__ . '/lib/dompdf/autoload.inc.php';
 
 use Dompdf\Dompdf;

@@ -5,7 +5,7 @@
  * Grid con el estado de actividad de cada una, sus clientes y su MRR.
  */
 require __DIR__ . '/includes/bootstrap.php';
-requireLogin();
+requierePermiso('proyectos');
 
 $puedeEditar = tieneRol('admin', 'gerencia');
 

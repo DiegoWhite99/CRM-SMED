@@ -4,16 +4,40 @@ Plataforma interna para el equipo de **SMED Technology**. Proyecto **independien
 del sitio público (`smedtech.com.co`) y del blog — vive en su propio subdominio
 (ej. `crm.smedtech.com.co`) y se enlaza por hipervínculo. *Juntos pero no revueltos.*
 
-## Módulo actual: Gestor de precios (CRUD)
+## Módulo 5: Admin — usuarios y permisos
+
+Pantalla **Admin** (`usuarios.php`, requiere el permiso `usuarios`). Permite:
+
+- **Crear y eliminar usuarios**, y **activarlos/desactivarlos** con un interruptor.
+- **Dar permisos con casillas**, uno a uno. Cada usuario entra **solo** a lo que tenga marcado:
+
+| Grupo | Permisos |
+| --- | --- |
+| Cotizaciones y cobros | ver/crear · eliminar |
+| Catálogo (precios) | ver · crear y editar · eliminar |
+| Proyectos (plataformas) | ver · gestionar |
+| Datos y reportes | gráficos y métricas · gestor de eventos · consola SQL |
+| Administración | gestionar usuarios |
+
+**El rol `admin` lo puede todo, siempre** — no se le pueden quitar permisos, o podría dejarse
+a sí mismo fuera del sistema. Por lo mismo, nadie puede **eliminarse, desactivarse ni quitarse
+el rol admin a sí mismo**, y no se puede borrar al **último admin activo**.
+
+Los permisos se comprueban **en el servidor** (`requierePermiso()`), no escondiendo el menú:
+un usuario sin permiso que escriba la URL a mano recibe un **403**. *Verificado.*
+
+Migración: `database/11_permisos.sql` · lógica: `includes/permisos.php`.
+
+> El menú superior solo muestra las secciones a las que el usuario tiene acceso.
+
+## Gestor de precios (CRUD)
 
 - **Servicios** — catálogo con 3 modos de precio: `fijo`, `variable` (visita
   valoración + cotización) y `requerimientos` (cotización a medida). Datos
   iniciales importados de `Servicios (1).xlsx`.
 - **Productos** — insumos/equipos físicos (cámaras, SSD, RAM, switches, cable…).
-- **Usuarios con roles**: `admin`, `gerencia`, `operaciones`.
-  - `admin` / `gerencia`: crean, editan, activan/desactivan precios.
-  - `admin`: además elimina.
-  - `operaciones`: solo consulta.
+- **Roles** (`admin`, `gerencia`, `operaciones`) — siguen existiendo como atajo, pero el
+  acceso fino lo dan los **permisos** de la pantalla Admin.
 
 ## Asuntos (tipos de trabajo)
 
@@ -207,6 +231,7 @@ PHP 8.3 + MySQL (PDO) · sin frameworks · pensado para Hostinger (LiteSpeed).
 ├── login.php          Inicio de sesión
 ├── logout.php
 ├── setup.php          Crea el primer admin (BORRAR tras usarlo)
+├── usuarios.php       ADMIN: usuarios, permisos por casillas, activar/desactivar
 ├── servicios.php      CRUD de servicios  ┐ un solo enlace en el menú
 ├── productos.php      CRUD de productos  ┘ ("Servicios y Productos"), con sub-pestañas
 ├── asunto_add.php     (JSON) alta rápida de un asunto
@@ -332,6 +357,8 @@ docker rm -f crm-web crm-db            # borrar contenedores (la BD se conserva 
    6. `database/06_vistas.sql`
    7. `database/07_asuntos.sql`
    8. `database/09_proyectos.sql`
+   9. `database/10_negociacion_avisos.sql`
+   10. `database/11_permisos.sql`
 3. **Configurar:** copiar `includes/config.example.php` → `includes/config.php`
    y poner los datos reales de la BD. (Este archivo no se sube a git.)
 4. **Subir** los archivos al subdominio (Git de Hostinger o Administrador de archivos).

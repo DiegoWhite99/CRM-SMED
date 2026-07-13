@@ -17,14 +17,15 @@ code{background:#eef1f6;padding:1px 6px;border-radius:5px;font-size:.86em}
 small{color:var(--gris)}
 
 /* ---- Topbar ---- */
-.topbar{display:flex;align-items:center;gap:24px;background:var(--blanco);
+.topbar{display:flex;align-items:center;gap:16px;background:var(--blanco);
   padding:12px 24px;border-bottom:1px solid var(--linea);box-shadow:var(--sombra);
   position:sticky;top:0;z-index:10;flex-wrap:wrap}
 .topbar__brand{display:flex;flex-direction:column;line-height:1.1}
 .logo{font-weight:800;letter-spacing:1px;color:var(--azul);font-size:1.25rem}
 .logo__sub{font-size:.7rem;color:var(--gris);text-transform:uppercase;letter-spacing:.5px}
-.topbar__nav{display:flex;gap:6px;flex:1}
-.topbar__nav a{padding:8px 14px;border-radius:8px;color:var(--tinta);font-weight:500}
+.topbar__nav{display:flex;gap:2px;flex:1;flex-wrap:wrap}
+.topbar__nav a{padding:8px 11px;border-radius:8px;color:var(--tinta);font-weight:500;
+  font-size:.9rem;white-space:nowrap}
 .topbar__nav a:hover{background:var(--azul-claro);text-decoration:none}
 .topbar__nav a.is-active{background:var(--azul);color:#fff}
 .topbar__user{display:flex;align-items:center;gap:10px}
@@ -428,3 +429,15 @@ body textarea.sql-box::selection{background:#00e676;color:#000}
 .notif__x:hover{background:#fdeaea;color:var(--error)}
 .notif__pie{margin:0;padding:9px 14px;border-top:1px solid var(--linea);background:#fafbfd;
   font-size:.72rem;color:var(--gris)}
+
+/* ── Interruptor activar/desactivar (Admin) ────────────────────── */
+.switch{display:inline-flex;align-items:center;cursor:pointer}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.switch__pista{position:relative;width:40px;height:22px;border-radius:11px;background:#c2c8d2;
+  transition:.18s;display:inline-block}
+.switch__pista::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;
+  border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked + .switch__pista{background:var(--ok)}
+.switch input:checked + .switch__pista::after{transform:translateX(18px)}
+.switch input:disabled + .switch__pista{opacity:.45;cursor:not-allowed}
+.switch input:focus-visible + .switch__pista{box-shadow:0 0 0 3px var(--azul-claro)}

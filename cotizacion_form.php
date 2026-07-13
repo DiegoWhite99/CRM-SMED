@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
-requireLogin();
+requierePermiso('cotizaciones');
 
 /* ----------------------------------------------------------------- *
  *  GUARDAR (POST)  ·  el servidor SIEMPRE recalcula precios/totales

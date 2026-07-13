@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
-requireLogin();
+requierePermiso('cotizaciones');
 
 $tipo = ((($_GET['tipo'] ?? $_POST['tipo'] ?? '') === 'orden')) ? 'orden' : 'cotizacion';
 $esOrden = $tipo === 'orden';

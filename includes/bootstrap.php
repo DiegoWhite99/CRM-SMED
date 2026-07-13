@@ -11,4 +11,5 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/functions.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/audit.php';
+require __DIR__ . '/permisos.php';
 require __DIR__ . '/proyectos.php';   // la campanita de avisos vive en la cabecera

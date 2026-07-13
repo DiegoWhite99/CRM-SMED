@@ -5,7 +5,7 @@
  * que plan, B2B o B2C, y cuando le toca renovar.
  */
 require __DIR__ . '/includes/bootstrap.php';
-requireLogin();
+requierePermiso('proyectos');
 
 $id = (int)($_GET['id'] ?? 0);
 $puedeEditar = tieneRol('admin', 'gerencia');

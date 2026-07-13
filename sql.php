@@ -15,7 +15,12 @@
  *   5. Toda consulta ejecutada (o rechazada) queda registrada en el gestor de eventos.
  */
 require __DIR__ . '/includes/bootstrap.php';
-requireRol('admin');
+// Entra quien tenga alguno de los tres; cada bloque se comprueba aparte.
+requireLogin();
+if (!puede('sql') && !puede('reportes') && !puede('eventos')) {
+    http_response_code(403);
+    exit('No tienes permiso para esta seccion. Pide acceso a un administrador.');
+}
 
 const SQL_MAX_FILAS = 200;
 
