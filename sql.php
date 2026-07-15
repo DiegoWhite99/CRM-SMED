@@ -105,6 +105,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['op'] ?? '') === 'purgar_sq
     redirect('sql.php#eventos');
 }
 
+/* ----------------------------------------------------------------- *
+ *  EXPORTAR el resultado de una consulta a Excel / CSV.
+ *  Se re-ejecuta la consulta (ya validada) por la conexion de solo
+ *  lectura. Requiere el permiso de consola SQL.
+ * ----------------------------------------------------------------- */
+if (in_array($_GET['export'] ?? '', ['csv', 'xlsx'], true) && puede('sql')) {
+    require __DIR__ . '/includes/export.php';
+    $sqlExport = trim($_GET['sql'] ?? '');
+    $err = validarSql($sqlExport);
+    if ($err === null) {
+        try {
+            $st = dbReadOnly()->query(conLimite($sqlExport));
+            $filasEx = $st->fetchAll();
+            $cols = $filasEx ? array_keys($filasEx[0]) : [];
+            // Cada valor como texto: en una consulta libre no sabemos que es
+            // numero de verdad y que es un ID; el texto nunca miente.
+            $datos = array_map(fn($f) => array_map(
+                fn($v) => $v === null ? '' : (string)$v, array_values($f)
+            ), $filasEx);
+            registrarLog('consulta_sql', 'sistema', null, 'Exporto a ' . $_GET['export'] . ': ' . $sqlExport,
+                ['filas' => count($filasEx), 'formato' => $_GET['export']]);
+            despacharExport('consulta_sql', $cols, $datos);
+        } catch (PDOException $e) {
+            http_response_code(400);
+            exit('La consulta no se pudo exportar: ' . e($e->getMessage()));
+        }
+    } else {
+        http_response_code(400);
+        exit('Consulta no valida para exportar: ' . e($err));
+    }
+}
+
 /* ================================================================= *
  *  BLOQUE 1 · CONSOLA SQL
  * ================================================================= */
@@ -280,6 +312,11 @@ require __DIR__ . '/includes/layout_header.php';
   <p class="sql-meta">
     &gt; <strong><?= count($filas) ?></strong> fila(s) en <?= number_format($ms, 1, ',', '.') ?> ms
     <?php if (count($filas) === SQL_MAX_FILAS): ?> · limitado a <?= SQL_MAX_FILAS ?> filas<?php endif; ?>
+    <?php if ($filas): $qE = fn($fmt) => 'sql.php?' . http_build_query(['export' => $fmt, 'sql' => $ejecutada]); ?>
+      · descargar
+      <a href="<?= e($qE('xlsx')) ?>">Excel</a> ·
+      <a href="<?= e($qE('csv')) ?>">CSV</a>
+    <?php endif; ?>
   </p>
 
   <?php if ($filas): ?>

@@ -123,6 +123,11 @@ SELECT * FROM cotizacion;      -- solo cotizaciones
   (*Seleccionar todo* → *Eliminar seleccionados*). Pueden eliminar `admin` y `gerencia`.
 - Todo borrado queda registrado en la bitácora (qué documento, de qué cliente y por
   cuánto), así que nada se pierde sin rastro.
+- **Exportar a Excel y CSV** — botones que descargan lo que se está viendo, **respetando el
+  filtro activo** (estado, fechas, montos, tipo). El `.xlsx` es un archivo real (ZIP `store`
+  en PHP puro, sin librerías ni `ZipArchive`): Excel/LibreOffice/Sheets lo abren sin la alerta
+  de formato. NIT y teléfono se exportan como **texto** (no pierden ceros); totales como número.
+  `includes/export.php`.
 
 ## Módulo 4: Proyectos (plataformas SaaS)
 
@@ -196,7 +201,8 @@ Una sola pantalla (`sql.php`) con **tres bloques**, enlazados desde un sub-menú
 
 - **Consola SQL** — cuadro negro grande con letra verde monoespaciada para lanzar
   consultas de **solo lectura** y ver el resultado en tabla, con ejemplos precargados.
-  `Ctrl + Enter` ejecuta.
+  `Ctrl + Enter` ejecuta. Tras una consulta, botones **Excel / CSV** descargan el resultado
+  (re-ejecuta la consulta validada por la conexión de solo lectura; la exportación queda auditada).
 - **Limpiar consultas SQL** — el Gestor de eventos se ensucia con las consultas que uno mismo
   lanza. Un botón (solo `admin`) las purga. **Nunca borra** los borrados, ediciones, logins ni
   los **intentos rechazados** — esos son la señal de alarma y se conservan. La propia purga

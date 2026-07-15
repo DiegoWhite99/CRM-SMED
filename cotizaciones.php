@@ -106,6 +106,28 @@ $cots = $stmt->fetchAll();
 $sumaTotal = array_sum(array_map(fn($c) => (float)$c['total'], $cots));
 $hayFiltro = $q !== '' || $fEstado !== '' || $desde !== '' || $hasta !== '' || $minTot !== '' || $maxTot !== '';
 
+/* Exportar a Excel / CSV lo que se esta viendo (respeta el filtro). */
+if (in_array($_GET['export'] ?? '', ['csv', 'xlsx'], true)) {
+    require __DIR__ . '/includes/export.php';
+    $columnas = ['Numero', 'Tipo', 'Cliente', 'NIT', 'Segmento', 'Estado',
+                 'Subtotal', 'Recargo', 'Descuento', 'Total', 'Utilidad', 'Fecha', 'Autor'];
+    $datos = array_map(fn($c) => [
+        $c['numero'] ?: '',
+        $c['tipo'] === 'orden' ? 'Orden de pago' : 'Cotizacion',
+        $c['cliente_nombre'],
+        (string)($c['cliente_nit'] ?? ''),   // texto: es un identificador, no un numero
+        $c['segmento'],
+        ucfirst($c['estado']),
+        (int)$c['subtotal'], (int)$c['recargo'], (int)$c['descuento'],
+        (int)$c['total'], (int)$c['utilidad_total'],
+        date('Y-m-d', strtotime($c['creado_en'])),
+        $c['autor'] ?? '',
+    ], $cots);
+
+    $base = $esOrden ? 'ordenes_de_pago' : 'cotizaciones';
+    despacharExport($base, $columnas, $datos);
+}
+
 $puedeEditar   = tieneRol('admin', 'gerencia');
 $puedeEliminar = tieneRol('admin', 'gerencia');
 $estadoBadge = ['borrador'=>'tag--variable','enviada'=>'tag--requerimientos','aprobada'=>'tag--fijo','rechazada'=>'tag--rechazada'];
@@ -113,12 +135,20 @@ $estadoBadge = ['borrador'=>'tag--variable','enviada'=>'tag--requerimientos','ap
 $titulo = $esOrden ? 'Ordenes de Pago' : 'Cotizaciones';
 require __DIR__ . '/includes/layout_header.php';
 ?>
+<?php // Enlaces de exportacion: arrastran los filtros actuales. ?>
+<?php $qsExport = fn($fmt) => 'cotizaciones.php?' . http_build_query(array_merge($_GET, ['export' => $fmt])); ?>
 <div class="page-head">
   <h1><?= e($titulo) ?> <span class="muted">(<?= count($cots) ?>)</span></h1>
-  <?php if ($puedeEditar): ?>
-    <a href="cotizacion_form.php<?= $esOrden ? '?tipo=orden' : '' ?>" class="btn btn--primary btn--sm">
-      <?= $esOrden ? '+ Nueva orden de pago' : '+ Nueva cotizacion' ?></a>
-  <?php endif; ?>
+  <div class="acciones">
+    <?php if ($cots): ?>
+      <a href="<?= e($qsExport('xlsx')) ?>" class="btn btn--ghost btn--sm" title="Descargar en Excel">Excel</a>
+      <a href="<?= e($qsExport('csv')) ?>" class="btn btn--ghost btn--sm" title="Descargar en CSV">CSV</a>
+    <?php endif; ?>
+    <?php if ($puedeEditar): ?>
+      <a href="cotizacion_form.php<?= $esOrden ? '?tipo=orden' : '' ?>" class="btn btn--primary btn--sm">
+        <?= $esOrden ? '+ Nueva orden de pago' : '+ Nueva cotizacion' ?></a>
+    <?php endif; ?>
+  </div>
 </div>
 
 <form method="get" class="filtros filtros--grid">

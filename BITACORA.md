@@ -58,6 +58,13 @@ Se retoma el proyecto tras la pausa de junio. Tres cambios:
   se rompiera, primero se convirtieron ~30 colores fijos del CSS en variables semánticas
   (`--superficie`, `--input-bg`, `--hover`…). El logo (negro) se invierte en oscuro con
   `filter:invert`. La consola SQL no cambia: una terminal es negra en ambos temas.
+- **Exportar a Excel (.xlsx) y CSV** en Cotizaciones, Órdenes de Pago y la consola SQL
+  (`includes/export.php`). El contenedor no tiene `ZipArchive`, así que se descartó el truco de
+  HTML-como-xls (hace saltar la alerta "el formato no coincide" en Excel) y se generó un **XLSX
+  real a mano**: ZIP método *store* en PHP puro. Validado con `openpyxl` (librería real de Excel):
+  abre limpio, los totales van como número y el NIT como texto (no pierde ceros ni se va a
+  notación científica). Los botones **respetan el filtro activo** y la exportación de SQL
+  re-valida la consulta (bloquea `DELETE` con 400) y queda en el gestor de eventos.
 - **Módulo 5: Admin — usuarios y permisos granulares** (`database/11_permisos.sql`,
   `includes/permisos.php`, `usuarios.php`). Era el hueco más grave del sistema: había **1 solo
   usuario** y **ninguna forma de dar de alta a nadie** sin entrar por SQL (factor bus = 1).
