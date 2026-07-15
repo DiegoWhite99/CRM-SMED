@@ -291,6 +291,12 @@ require __DIR__ . '/includes/layout_header.php';
       <?php endforeach; ?>
     </select>
     <button type="submit" class="btn btn--primary">Ejecutar</button>
+    <?php if (!$error && $filas): $qE = fn($fmt) => 'sql.php?' . http_build_query(['export' => $fmt, 'sql' => $ejecutada]); ?>
+      <span class="sql-export">
+        <a href="<?= e($qE('xlsx')) ?>" class="btn btn--ghost btn--sm">⬇ Excel</a>
+        <a href="<?= e($qE('csv')) ?>" class="btn btn--ghost btn--sm">⬇ CSV</a>
+      </span>
+    <?php endif; ?>
   </div>
 
   <p class="sql-ayuda">
@@ -312,11 +318,7 @@ require __DIR__ . '/includes/layout_header.php';
   <p class="sql-meta">
     &gt; <strong><?= count($filas) ?></strong> fila(s) en <?= number_format($ms, 1, ',', '.') ?> ms
     <?php if (count($filas) === SQL_MAX_FILAS): ?> · limitado a <?= SQL_MAX_FILAS ?> filas<?php endif; ?>
-    <?php if ($filas): $qE = fn($fmt) => 'sql.php?' . http_build_query(['export' => $fmt, 'sql' => $ejecutada]); ?>
-      · descargar
-      <a href="<?= e($qE('xlsx')) ?>">Excel</a> ·
-      <a href="<?= e($qE('csv')) ?>">CSV</a>
-    <?php endif; ?>
+    <?php if ($filas): ?> · usa los botones <strong>Excel</strong> / <strong>CSV</strong> de arriba para descargar<?php endif; ?>
   </p>
 
   <?php if ($filas): ?>
@@ -504,7 +506,7 @@ $colorEstado = [
             onsubmit="return confirm('Borrar <?= $purgables ?> consulta(s) SQL del registro?\n\nNO se tocan los borrados, ediciones, logins ni los intentos rechazados.');">
         <?= csrfField() ?>
         <input type="hidden" name="op" value="purgar_sql">
-        <button class="btn btn--ghost btn--sm">Limpiar consultas SQL (<?= $purgables ?>)</button>
+        <button class="btn btn--danger btn--sm">🗑 Borrar consultas SQL (<?= $purgables ?>)</button>
       </form>
     <?php endif; ?>
   </div>
@@ -553,7 +555,7 @@ $colorEstado = [
 
     <div class="filtro filtro--acciones">
       <button class="btn btn--primary btn--sm">Filtrar</button>
-      <a href="sql.php#eventos" class="btn btn--ghost btn--sm">Limpiar</a>
+      <a href="sql.php#eventos" class="btn btn--ghost btn--sm">Limpiar filtros</a>
     </div>
   </form>
 

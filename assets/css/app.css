@@ -229,7 +229,8 @@ body textarea.sql-box::selection{background:#00e676;color:#000}
 .sql-acciones{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .sql-acciones select{padding:9px 12px;border:1px solid var(--linea);border-radius:8px;
   font-size:.88rem;background:var(--input-bg);color:inherit;max-width:300px}
-.sql-acciones .btn{margin-left:auto}
+.sql-acciones #ejemplos{margin-right:auto}
+.sql-export{display:flex;gap:8px;flex-wrap:wrap}
 .sql-ayuda{font-size:.8rem;color:var(--gris);margin:10px 0 0}
 .sql-ayuda code{background:var(--superficie-2);padding:1px 5px;border-radius:4px;font-family:var(--term-mono)}
 
