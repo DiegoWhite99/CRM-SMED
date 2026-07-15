@@ -106,6 +106,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['op'] ?? '') === 'purgar_sq
 }
 
 /* ----------------------------------------------------------------- *
+ *  VACIAR todo el gestor de eventos. Borra TODA la bitacora de golpe.
+ *  Es destructivo (se pierde la trazabilidad), asi que: solo admin,
+ *  doble confirmacion en el navegador, y deja una unica huella nueva
+ *  que dice quien la vacio, cuando y cuantos eventos habia.
+ * ----------------------------------------------------------------- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['op'] ?? '') === 'vaciar_eventos') {
+    verificarCsrf();
+    requireRol('admin');
+
+    $n = (int) db()->query('SELECT COUNT(*) FROM auditoria')->fetchColumn();
+    db()->exec('DELETE FROM auditoria');
+
+    // Esta huella queda como primer (y unico) evento tras el vaciado.
+    registrarLog('eliminar', 'sistema', null,
+        "Se vacio el gestor de eventos: $n evento(s) borrados",
+        ['vaciados' => $n]);
+
+    flash($n > 0
+        ? "Registro vaciado: $n evento(s) borrados."
+        : 'El registro ya estaba vacio.');
+    redirect('sql.php#eventos');
+}
+
+/* ----------------------------------------------------------------- *
  *  EXPORTAR el resultado de una consulta a Excel / CSV.
  *  Se re-ejecuta la consulta (ya validada) por la conexion de solo
  *  lectura. Requiere el permiso de consola SQL.
@@ -207,6 +231,7 @@ $esFecha = fn($f) => $f !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $f) === 1;
 
 $tablaLista = true;
 $totalEv = 0;
+$totalEvTodos = 0;   // total real sin filtros (lo que borra "Vaciar el registro")
 $eventos = [];
 $usuarios = [];
 $paginas = 1;
@@ -238,6 +263,8 @@ try {
     );
     $st->execute($params);
     $eventos = $st->fetchAll();
+
+    $totalEvTodos = (int) db()->query('SELECT COUNT(*) FROM auditoria')->fetchColumn();
 
     // Cuantas consultas SQL se pueden purgar (las rechazadas NO se cuentan).
     $purgables = (int) db()->query(
@@ -501,13 +528,25 @@ $colorEstado = [
 <section class="eventos" id="eventos">
   <div class="page-head" style="margin-bottom:6px">
     <h2 style="margin:0">Gestor de eventos</h2>
-    <?php if ($purgables > 0 && tieneRol('admin')): ?>
-      <form method="post" class="inline"
-            onsubmit="return confirm('Borrar <?= $purgables ?> consulta(s) SQL del registro?\n\nNO se tocan los borrados, ediciones, logins ni los intentos rechazados.');">
-        <?= csrfField() ?>
-        <input type="hidden" name="op" value="purgar_sql">
-        <button class="btn btn--danger btn--sm">🗑 Borrar consultas SQL (<?= $purgables ?>)</button>
-      </form>
+    <?php if (tieneRol('admin')): ?>
+      <div class="inline" style="display:flex;gap:8px;flex-wrap:wrap">
+        <?php if ($purgables > 0): ?>
+          <form method="post" class="inline"
+                onsubmit="return confirm('Borrar <?= $purgables ?> consulta(s) SQL del registro?\n\nSolo se quitan las consultas de la consola. NO se tocan los borrados, ediciones, logins ni los intentos rechazados.');">
+            <?= csrfField() ?>
+            <input type="hidden" name="op" value="purgar_sql">
+            <button class="btn btn--ghost btn--sm">🧹 Borrar consultas SQL (<?= $purgables ?>)</button>
+          </form>
+        <?php endif; ?>
+        <?php if ($totalEvTodos > 0): ?>
+          <form method="post" class="inline"
+                onsubmit="return confirm('¿VACIAR TODO el gestor de eventos?\n\nSe borraran los <?= $totalEvTodos ?> evento(s): logins, creaciones, ediciones, borrados y consultas. Esto NO se puede deshacer y se pierde la trazabilidad.') &amp;&amp; confirm('Ultima confirmacion: se borran los <?= $totalEvTodos ?> eventos. ¿Seguro?');">
+            <?= csrfField() ?>
+            <input type="hidden" name="op" value="vaciar_eventos">
+            <button class="btn btn--danger btn--sm">🗑 Vaciar el registro (<?= number_format($totalEvTodos, 0, ',', '.') ?>)</button>
+          </form>
+        <?php endif; ?>
+      </div>
     <?php endif; ?>
   </div>
   <p class="muted">Quien hizo que y cuando: creaciones, ediciones, borrados, cambios de
