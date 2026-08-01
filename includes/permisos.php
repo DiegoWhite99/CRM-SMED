@@ -25,6 +25,14 @@ const PERMISOS = [
         'proyectos'        => ['Ver plataformas y clientes', 'Entrar a Proyectos y ver sus suscripciones'],
         'proyectos_editar' => ['Gestionar plataformas y clientes', 'Crear plataformas y dar de alta clientes'],
     ],
+    'Clientes y proveedores (seguimiento)' => [
+        'clientes'        => ['Ver clientes, proveedores y prospectos', 'Entrar a Clientes/Proveedores, los embudos y el pool de la Camara'],
+        'clientes_editar' => ['Gestionar clientes y proveedores', 'Promover prospectos, convertir, cambiar estados, notas y vinculos'],
+    ],
+    'Finanzas (control de gastos)' => [
+        'finanzas'        => ['Ver control de gastos', 'Entrar a Control de Gastos: base, egresos y proyeccion'],
+        'finanzas_editar' => ['Registrar movimientos y confirmar pagos', 'Crear ingresos/egresos y confirmar ordenes de pago'],
+    ],
     'Datos y reportes' => [
         'reportes' => ['Ver graficos y metricas', 'Ingresos, MRR, embudo y rankings'],
         'eventos'  => ['Ver el gestor de eventos', 'La bitacora: quien hizo que y cuando'],

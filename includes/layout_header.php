@@ -54,7 +54,8 @@ $tituloPagina = $titulo ?? 'CRM SMED';
     </svg>
   </button>
 
-  <nav class="topbar__nav" id="mainNav" hidden>
+  <nav class="sidebar" id="mainNav">
+    <span class="sidebar__tit">Menú</span>
 <?php $enDocs = in_array($pagina, ['cotizaciones.php','cotizacion_form.php','cotizacion_ver.php'], true);
       $esOrdenNav = ($_GET['tipo'] ?? '') === 'orden'; ?>
     <?php // El menu solo muestra lo que el usuario puede abrir. ?>
@@ -76,6 +77,20 @@ $tituloPagina = $titulo ?? 'CRM SMED';
       <a href="proyectos.php" class="<?= $enProy ? 'is-active' : '' ?>">Proyectos</a>
     <?php endif; ?>
 
+    <?php $enCli = in_array($pagina, ['clientes.php', 'cliente.php'], true); ?>
+    <?php if (puede('clientes')): ?>
+      <a href="clientes.php" class="<?= $enCli ? 'is-active' : '' ?>">Clientes</a>
+    <?php endif; ?>
+
+    <?php $enProv = in_array($pagina, ['proveedores.php', 'proveedor.php'], true); ?>
+    <?php if (puede('clientes')): ?>
+      <a href="proveedores.php" class="<?= $enProv ? 'is-active' : '' ?>">Proveedores</a>
+    <?php endif; ?>
+
+    <?php if (puede('finanzas')): ?>
+      <a href="finanzas.php" class="<?= $pagina === 'finanzas.php' ? 'is-active' : '' ?>">Control de Gastos</a>
+    <?php endif; ?>
+
     <?php if (puede('sql') || puede('reportes') || puede('eventos')): ?>
       <a href="sql.php" class="<?= $pagina === 'sql.php' ? 'is-active' : '' ?>">SQL</a>
     <?php endif; ?>
@@ -84,6 +99,7 @@ $tituloPagina = $titulo ?? 'CRM SMED';
       <a href="usuarios.php" class="<?= $pagina === 'usuarios.php' ? 'is-active' : '' ?>">Admin</a>
     <?php endif; ?>
   </nav>
+  <div class="sidebar__backdrop" id="navBackdrop" hidden></div>
   <div class="topbar__user">
     <button type="button" class="tema-btn" id="btnTema" title="Cambiar entre claro y oscuro" aria-label="Cambiar tema">
       <svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
@@ -183,26 +199,31 @@ $tituloPagina = $titulo ?? 'CRM SMED';
   });
 })();
 
-/* --- Menu desplegable ------------------------------------------------ */
+/* --- Menu lateral -----------------------------------------------------
+   En escritorio la barra lateral esta SIEMPRE visible (CSS). El boton y
+   este script solo actuan en movil, donde la barra entra como cajon. */
 (function () {
   const btn = document.getElementById('btnMenu');
   const nav = document.getElementById('mainNav');
+  const fondo = document.getElementById('navBackdrop');
   if (!btn || !nav) return;
 
-  // El boton muestra en que seccion estas.
-  const activo = nav.querySelector('a.is-active');
-  if (activo) document.getElementById('menuActual').textContent = activo.textContent.trim();
-
-  const cerrar = () => { nav.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  const cerrar = () => {
+    nav.classList.remove('is-open');
+    if (fondo) fondo.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+  };
+  const abrir = () => {
+    nav.classList.add('is-open');
+    if (fondo) fondo.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+  };
   btn.addEventListener('click', (ev) => {
     ev.stopPropagation();
-    const abierto = !nav.hidden;
-    nav.hidden = abierto;
-    btn.setAttribute('aria-expanded', String(!abierto));
+    nav.classList.contains('is-open') ? cerrar() : abrir();
   });
-  document.addEventListener('click', (ev) => {
-    if (!nav.contains(ev.target) && ev.target !== btn) cerrar();
-  });
+  fondo?.addEventListener('click', cerrar);
+  nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', cerrar));
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrar(); });
 })();
 

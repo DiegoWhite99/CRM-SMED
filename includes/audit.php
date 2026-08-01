@@ -23,6 +23,9 @@ const AUDIT_ENTIDADES = [
     'asunto'     => 'Tipo de trabajo',
     'proyecto'   => 'Proyecto',
     'suscripcion'=> 'Cliente de plataforma',
+    'cliente'    => 'Cliente',
+    'prospecto'  => 'Prospecto (Camara)',
+    'movimiento' => 'Movimiento (finanzas)',
     'usuario'    => 'Usuario',
     'sistema'    => 'Sistema',
 ];

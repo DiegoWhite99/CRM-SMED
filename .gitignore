@@ -13,6 +13,11 @@ Thumbs.db
 Servicios (1).xlsx
 formato_ejemplo.xlsx
 
+# Base cruda de la Camara de Comercio (ya importada a la BD via LOAD DATA;
+# 116 MB, no debe viajar por git ni subirse entera a Hostinger compartido).
+camara de comercio*.xlsx
+camara de comercio*.csv
+
 # Firma manuscrita: solo en el servidor (se sube por FTP, nunca al repo).
 # El PDF la lee si existe; si no, se genera sin firma (is_file en cotizacion_pdf.php).
 assets/img/firma-diego.png

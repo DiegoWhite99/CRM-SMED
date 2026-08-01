@@ -2,6 +2,73 @@
 
 Registro fechado del trabajo en el proyecto. Entrada más reciente arriba.
 
+## 2026-07-15
+
+- **Módulo 6: Clientes y seguimiento comercial** (`clientes.php`, `cliente.php`,
+  `includes/clientes.php`, `database/12_clientes.sql`). Nuevo apartado en el menú.
+  Arquitectura en dos capas, para no ahogar el seguimiento con leads en frío:
+  - **Prospectos** = pool crudo de la Cámara de Comercio (tabla `prospectos`).
+    Directorio buscable/filtrable/paginado (50 por página) para minar leads.
+  - **Clientes** = solo los que se trabajan de verdad (tabla `clientes`), con el
+    **embudo de estados**: `Posible cliente → Contactado → Interesado → Cotizado →
+    Cliente` (+ `Descartado`). Un prospecto se **promueve** a cliente con un clic
+    (hereda datos y deduce persona natural/jurídica de la columna `org_juridica`).
+  - **Dashboard de seguimiento**: clientes activos, en embudo, tasa de conversión,
+    naturales vs jurídicas, seguimientos vencidos/próximos y el embudo visual.
+  - **Ficha de cliente** con **bitácora de seguimiento** (timeline: nota, llamada,
+    correo, WhatsApp, reunión, cambio de estado), **próximo seguimiento** agendable
+    y **vínculos** a servicios/productos/proyectos/cotizaciones (`cliente_vinculos`).
+  - Permisos nuevos `clientes` / `clientes_editar`; auditoría de `cliente`/`prospecto`;
+    export Excel/CSV de la lista (respeta filtros).
+- **Carga de la base de la Cámara de Comercio.** Se importaron **1.048.575** registros
+  al pool de prospectos (629k establecimientos, 279k persona natural, 140k jurídica) por
+  streaming del `.xlsx` (116 MB) → TSV → `LOAD DATA`. Tabla `prospectos` ≈ 474 MB.
+  *OJO al desplegar:* en Hostinger compartido conviene NO subir el millón entero; el
+  módulo funciona igual con un subconjunto. En local (Docker) corre sin problema.
+- **Bug corregido en la verificación:** el `<select>` de cambio rápido de estado en la
+  lista se auto-enviaba solo al cargar la página (Chrome autorrellena el select y dispara
+  `change`), cambiando el estado de un cliente con solo abrir la lista. Se blindó: ahora
+  solo envía si hubo interacción real (pointer/teclado) y el valor cambió. *Verificado:*
+  navegar ida y vuelta (bfcache) ya no altera ningún estado.
+- **Menú lateral fijo (a la derecha).** Se cambió el menú desplegable por una **barra
+  lateral estática** en el borde derecho, siempre visible en escritorio (`.sidebar` en
+  `layout_header.php` + CSS; `body{padding-right}` reserva su espacio). En móvil se guarda
+  y entra como cajón con el botón hamburguesa. *(Se puede mover a la izquierda cambiando
+  `right`→`left` y el padding.)*
+- **Módulo 7: Proveedores** (registro/homologación, NO un clon de Clientes). Un mismo
+  registro puede ser **cliente o proveedor** (columna `clientes.rol`): se comparte la ficha
+  base y el seguimiento vía `includes/contactos_lista.php` y `includes/contactos_detalle.php`;
+  `clientes.php`/`cliente.php` y `proveedores.php`/`proveedor.php` son wrappers de 2 líneas.
+  - **Proveedor = ciclo de homologación**, no embudo de venta: `Registrado → En evaluación →
+    Aprobado → Activo` (+`Inactivo`). Estado terminal de éxito `activo`, negativo `inactivo`
+    (config por rol en `rolConfig()`, con clave `descarte` para no hardcodear estados).
+  - **Ficha enfocada a proveedor**: campos propios `categoria_suministro` (¿qué nos
+    suministra?), `condiciones_pago` y `calificacion` (1–5 estrellas). La sección de
+    vínculos pasa a **"Qué nos suministra"** (solo servicios/productos del catálogo, sin
+    proyectos ni cotizaciones ni frases de venta).
+  - Desde el pool de la Cámara se **promueve como cliente o proveedor** (dos botones), y en
+    la ficha hay **Convertir en cliente/proveedor** (reinicia el ciclo). Si entras por la URL
+    del rol equivocado, redirige sola.
+  - *Verificado:* labels de homologación, guardar campos de proveedor (categoría/pago/
+    calificación), que el lado Cliente no muestra campos de proveedor ni cambió su embudo.
+- **Fix caché del navegador.** Al cambiar un estado en una ficha y volver atrás, el
+  dashboard mostraba datos viejos (bfcache). Se agregó `Cache-Control: no-store` en
+  `bootstrap.php` para todas las páginas dinámicas: ahora siempre se ve el dato fresco.
+  *Verificado:* el header sale en todas las páginas; login y exportaciones intactos.
+- **Módulo 8: Control de Gastos** (`finanzas.php`, `includes/finanzas.php`,
+  `database/13_finanzas.sql`). Nuevo apartado en el menú. Maneja tres cifras por mes:
+  - **Base** (ingresos reales) = movimientos tipo `ingreso` (a mano) + órdenes de pago
+    con el pago confirmado.
+  - **Egresos** = gastos operativos (licencias, comidas, viáticos, nómina, arriendo…),
+    con desglose "en qué se va el dinero".
+  - **Proyección** = suma de las órdenes de pago emitidas y **sin confirmar** (cartera).
+    Al **Confirmar pago** (botón), la orden sale de proyección y entra a la base.
+  - Se conecta con Orden de Pago vía dos columnas nuevas en `cotizaciones`:
+    `pago_confirmado` + `fecha_pago`. Selector de mes (‹ / mes / ›), balance = base −
+    egresos, export Excel/CSV, permisos `finanzas` / `finanzas_editar`.
+  - *Verificado:* registrar egreso/ingreso (parseo COP "500.000"→500000), confirmar una
+    orden ($401.700) mueve el dinero de proyección a base exactamente; balance correcto.
+
 ## 2026-07-12
 
 Se retoma el proyecto tras la pausa de junio. Tres cambios:

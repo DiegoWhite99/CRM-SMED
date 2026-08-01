@@ -369,6 +369,11 @@ docker rm -f crm-web crm-db            # borrar contenedores (la BD se conserva 
    8. `database/09_proyectos.sql`
    9. `database/10_negociacion_avisos.sql`
    10. `database/11_permisos.sql`
+   11. `database/12_clientes.sql`
+   12. `database/13_finanzas.sql`
+   > El módulo Clientes solo crea las tablas (vacías). La base de la Cámara de
+   > Comercio (pool de prospectos) se carga aparte con `LOAD DATA`; en hosting
+   > compartido conviene importar solo un subconjunto, no el millón de filas.
 3. **Configurar:** copiar `includes/config.example.php` → `includes/config.php`
    y poner los datos reales de la BD. (Este archivo no se sube a git.)
 4. **Subir** los archivos al subdominio (Git de Hostinger o Administrador de archivos).
