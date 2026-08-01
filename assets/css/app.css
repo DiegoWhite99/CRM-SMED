@@ -48,6 +48,16 @@ small{color:var(--gris)}
 .topbar__user{display:flex;align-items:center;gap:10px;margin-left:auto}
 .user__name{font-weight:600;font-size:.9rem}
 
+/* Boton hamburguesa (abre la barra lateral en movil): icono solo, mismo
+   tamano/estilo que los demas botones circulares de la topbar. Oculto en
+   escritorio (display:none) hasta que el bloque Responsive lo active; DEBE
+   ir antes de ese bloque en el archivo o la cascada (misma especificidad)
+   lo dejaria siempre oculto sin importar el ancho de pantalla. */
+.menu-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;
+  border:1px solid var(--linea);border-radius:9px;background:var(--input-bg);
+  color:var(--tinta);cursor:pointer;transition:.12s;flex-shrink:0}
+.menu-btn:hover{background:var(--hover)}
+
 /* ---- Layout ---- */
 .container{max-width:1080px;margin:0 auto;padding:24px}
 .page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
@@ -532,15 +542,6 @@ body textarea.sql-box::selection{background:#00e676;color:#000}
 .tema-btn .luna{display:none}
 :root[data-tema="oscuro"] .tema-btn .sol{display:none}
 :root[data-tema="oscuro"] .tema-btn .luna{display:block}
-
-/* ── Boton hamburguesa (abre la barra lateral en movil) ──────────
-   Icono solo, mismo tamano/estilo que los demas botones circulares
-   de la topbar (tema, notif). Oculto en escritorio: la barra ya
-   esta siempre visible ahi. */
-.menu-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;
-  border:1px solid var(--linea);border-radius:9px;background:var(--input-bg);
-  color:var(--tinta);cursor:pointer;transition:.12s;flex-shrink:0}
-.menu-btn:hover{background:var(--hover)}
 
 /* ── Modulo Clientes / seguimiento ─────────────────────────────── */
 a.embudo__f{text-decoration:none;color:inherit;cursor:pointer}
