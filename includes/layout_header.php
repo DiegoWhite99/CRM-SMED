@@ -42,18 +42,6 @@ $tituloPagina = $titulo ?? 'CRM SMED';
   </a>
 
   <?php if ($u): ?>
-  <button type="button" class="menu-btn" id="btnMenu" aria-expanded="false" aria-controls="mainNav">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
-         stroke-linecap="round" aria-hidden="true">
-      <path d="M3 6h18M3 12h18M3 18h18"/>
-    </svg>
-    <span id="menuActual">Menu</span>
-    <svg class="menu-btn__flecha" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M6 9l6 6 6-6"/>
-    </svg>
-  </button>
-
   <nav class="sidebar" id="mainNav">
     <span class="sidebar__tit">Menú</span>
 <?php $enDocs = in_array($pagina, ['cotizaciones.php','cotizacion_form.php','cotizacion_ver.php'], true);
@@ -101,6 +89,14 @@ $tituloPagina = $titulo ?? 'CRM SMED';
   </nav>
   <div class="sidebar__backdrop" id="navBackdrop" hidden></div>
   <div class="topbar__user">
+    <button type="button" class="menu-btn" id="btnMenu" aria-expanded="false" aria-controls="mainNav"
+            aria-label="Abrir menu" title="Menu">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18"/>
+      </svg>
+    </button>
+
     <button type="button" class="tema-btn" id="btnTema" title="Cambiar entre claro y oscuro" aria-label="Cambiar tema">
       <svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
            stroke-width="1.9" stroke-linecap="round" aria-hidden="true">

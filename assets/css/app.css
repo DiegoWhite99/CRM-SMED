@@ -123,6 +123,17 @@ small{color:var(--gris)}
 .check{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem}
 .check input{width:auto}
 
+/* Campo de contrasena con boton de "ver" (ojito) dentro del input */
+.field--pass{position:relative;display:flex}
+.field--pass input{padding-right:40px}
+.field--pass__ojo{position:absolute;top:0;right:0;bottom:0;width:38px;
+  display:flex;align-items:center;justify-content:center;border:0;background:none;
+  color:var(--gris);cursor:pointer;padding:0}
+.field--pass__ojo:hover{color:var(--tinta)}
+.field--pass__ojo .ojo-tachado{display:none}
+.field--pass__ojo[aria-pressed="true"] .ojo{display:none}
+.field--pass__ojo[aria-pressed="true"] .ojo-tachado{display:block}
+
 /* ---- Filtros ---- */
 .filtros{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
 .filtros input,.filtros select{padding:9px 12px;border:1px solid var(--linea);border-radius:8px;font-size:.88rem;background:var(--input-bg);color:inherit}
@@ -198,7 +209,12 @@ small{color:var(--gris)}
 @media(max-width:640px){
   .cot-bottom{grid-template-columns:1fr}
   .grid-2{grid-template-columns:1fr}
-  .topbar{gap:12px}
+  .topbar{gap:12px;flex-wrap:nowrap}
+  /* Nombre y rol ocupan mucho espacio en un telefono; quedan el resto
+     de los iconos (menu, tema, avisos) y Salir. */
+  .user__name,.badge--rol{display:none}
+  .topbar__user{gap:6px}
+  .logo__sub{display:none}
   .acciones{flex-wrap:wrap}
 }
 
@@ -517,13 +533,14 @@ body textarea.sql-box::selection{background:#00e676;color:#000}
 :root[data-tema="oscuro"] .tema-btn .sol{display:none}
 :root[data-tema="oscuro"] .tema-btn .luna{display:block}
 
-/* ── Boton del menu desplegable ────────────────────────────────── */
-.menu-btn{display:none;align-items:center;gap:9px;padding:9px 14px;
+/* ── Boton hamburguesa (abre la barra lateral en movil) ──────────
+   Icono solo, mismo tamano/estilo que los demas botones circulares
+   de la topbar (tema, notif). Oculto en escritorio: la barra ya
+   esta siempre visible ahi. */
+.menu-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;
   border:1px solid var(--linea);border-radius:9px;background:var(--input-bg);
-  color:var(--tinta);font:inherit;font-size:.92rem;font-weight:600;cursor:pointer;transition:.12s}
+  color:var(--tinta);cursor:pointer;transition:.12s;flex-shrink:0}
 .menu-btn:hover{background:var(--hover)}
-.menu-btn__flecha{transition:transform .15s}
-.menu-btn[aria-expanded="true"] .menu-btn__flecha{transform:rotate(180deg)}
 
 /* ── Modulo Clientes / seguimiento ─────────────────────────────── */
 a.embudo__f{text-decoration:none;color:inherit;cursor:pointer}
