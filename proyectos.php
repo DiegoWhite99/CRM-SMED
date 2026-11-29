@@ -67,14 +67,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $st->execute([$id]);
         $nom = (string)$st->fetchColumn();
 
-        $stC = db()->prepare('SELECT COUNT(*) FROM suscripciones WHERE proyecto_id=?');
+        $stC = db()->prepare('SELECT COUNT(*) FROM suscripciones WHERE proyecto_id=? AND archivado_en IS NULL');
         $stC->execute([$id]);
         $nClientes = (int)$stC->fetchColumn();
 
-        db()->prepare('DELETE FROM proyectos WHERE id=?')->execute([$id]);
-        registrarLog('eliminar', 'proyecto', $id,
-            $nom . ($nClientes ? " (y sus $nClientes cliente(s))" : ''), ['clientes' => $nClientes]);
-        flash("Proyecto \"$nom\" eliminado.");
+        // v2: se ARCHIVA (junto con sus clientes). Se restaura desde Archivo.
+        archivar('proyecto', [$id], $nom . ($nClientes ? " (y sus $nClientes cliente(s))" : ''));
+        flash("Proyecto \"$nom\" archivado" . ($nClientes ? " con sus $nClientes cliente(s)" : '') . '. Se puede restaurar desde Archivo.');
         redirect('proyectos.php');
     }
 }
@@ -252,10 +251,10 @@ require __DIR__ . '/includes/layout_header.php';
           <a href="proyecto.php?id=<?= (int)$p['id'] ?>" class="btn btn--ghost btn--xs">Clientes &rarr;</a>
           <?php if (tieneRol('admin')): ?>
             <form method="post" class="inline"
-                  onsubmit="return confirm('Eliminar <?= e($p['nombre']) ?> y TODOS sus clientes?');">
+                  onsubmit="return confirm('¿Archivar <?= e($p['nombre']) ?> y sus clientes? Se puede restaurar desde Archivo.');">
               <?= csrfField() ?><input type="hidden" name="op" value="eliminar">
               <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
-              <button class="btn btn--danger btn--xs">Eliminar</button>
+              <button class="btn btn--danger btn--xs">Archivar</button>
             </form>
           <?php endif; ?>
         </div>

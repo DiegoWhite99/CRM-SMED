@@ -4,6 +4,63 @@ Plataforma interna para el equipo de **SMED Technology**. Proyecto **independien
 del sitio público (`smedtech.com.co`) y del blog — vive en su propio subdominio
 (ej. `crm.smedtech.com.co`) y se enlaza por hipervínculo. *Juntos pero no revueltos.*
 
+## Versión 2.0.0
+
+1. **Nada se borra: se archiva.** Todo botón *Eliminar* pasa ahora a **Archivar** (cotizaciones,
+   órdenes, servicios, productos, clientes, proveedores, movimientos, gastos fijos, proyectos,
+   clientes de plataformas, asuntos y usuarios). Lo archivado sale de listas y métricas pero se
+   conserva y se **restaura** desde la pantalla **Archivo** (`archivo.php`, permiso `archivo`).
+   - A los **2 años** de archivado se programa su **eliminación definitiva**. **5 días antes** sale
+     una alerta en la campanita: *"Los datos archivados del X al Y (N registros) se van a eliminar
+     el Z"*. **Solo se elimina si un admin la aprueba**; sin aprobación los datos se conservan y el
+     aviso sigue vivo. Antes de aprobar se puede descargar un **respaldo en Excel**.
+   - No hay cron: la revisión corre sola al navegar (máx. una vez cada 10 min por sesión).
+     Lógica en `includes/archivo.php`.
+2. **Nomenclatura del catálogo:** `S` + pilar + consecutivo → **SD-001** (Smed Dev),
+   **SN-001** (Smed Networks, incluye Smed Guard), **SS-001** (Smed Support). Servicios y productos
+   de un pilar comparten consecutivo; el código lo asigna el sistema y nunca se reutiliza. Si un
+   ítem cambia de pilar recibe código nuevo. El código viejo queda en `codigo_anterior` (también
+   se puede buscar por él). `includes/catalogo.php`.
+3. **Órdenes de pago → Clientes:** al emitir una orden (desde una cotización o directa) el cliente
+   aparece solo en **Clientes** en estado *Cliente*, con la orden vinculada y un **seguimiento
+   post-venta a 7 días**. Si ya existía (mismo NIT/cédula o mismo nombre) se actualiza.
+   Las órdenes antiguas se enlazan al abrir Clientes.
+4. **Servicios y Productos:** botones **Excel / PDF / CSV** (respetan filtros) e **Importar**
+   (`catalogo_importar.php`): sube `.xlsx` o `.csv` con las mismas columnas de la exportación,
+   revisa la **vista previa** con errores por fila y confirma. Código vacío = ítem nuevo; código
+   existente = se actualiza. Plantilla descargable.
+5. **Control de Gastos:**
+   - **Gastos fijos** (día de pago, mensual o anual) con alerta en la campanita **3 días antes** y
+     si se vencen; botón *Registrar pago*. Los demás egresos son **variables**.
+   - Un gasto variable que se repite **3 meses** (mismo concepto y categoría, últimos 6 meses)
+     **se convierte solo en fijo** y se avisa.
+   - **Órdenes de pago pendientes** con los días que llevan sin cobrar.
+   - Los **ingresos** registrados antes de la v2 se archivaron (base en $0).
+   - **Informe mensual** (`finanzas_informe.php`): KPIs vs mes anterior, ingresos vs egresos
+     (12 meses), egresos por categoría, fijos vs variables, gastos fijos, top gastos, cobros y
+     cartera. Descarga en **PDF** y **Excel**.
+6. **Asesor financiero con IA (Groq):** en Control de Gastos, un agente con criterio de
+   *administrador de empresas* lee las cifras reales del mes y genera un **reporte** (diagnóstico,
+   cifras clave, alertas, recomendaciones y próximos pasos) o responde preguntas. Las consultas se
+   guardan (`agente_consultas`) y el último reporte sale en el informe mensual.
+   Configuración: archivo **`.env`** (ver abajo). `includes/agente.php`, `finanzas_agente.php`.
+
+Migración: `database/14_v2.sql`.
+
+### Variables de entorno (`.env`)
+
+```bash
+cp .env.example .env     # y pega tu clave
+```
+
+```
+GROQ_API_KEY=gsk_...                 # https://console.groq.com/keys
+GROQ_MODEL=openai/gpt-oss-120b       # opcional
+```
+
+`.env` no se sube a git y el `.htaccess` lo bloquea por web. Si el modelo deja de existir en Groq,
+el agente prueba solo otros de respaldo. Sin clave el CRM funciona igual; solo se desactiva el agente.
+
 ## Módulo 5: Admin — usuarios y permisos
 
 Pantalla **Admin** (`usuarios.php`, requiere el permiso `usuarios`). Permite:
@@ -371,11 +428,13 @@ docker rm -f crm-web crm-db            # borrar contenedores (la BD se conserva 
    10. `database/11_permisos.sql`
    11. `database/12_clientes.sql`
    12. `database/13_finanzas.sql`
+   13. `database/14_v2.sql`  *(v2.0.0)*
    > El módulo Clientes solo crea las tablas (vacías). La base de la Cámara de
    > Comercio (pool de prospectos) se carga aparte con `LOAD DATA`; en hosting
    > compartido conviene importar solo un subconjunto, no el millón de filas.
 3. **Configurar:** copiar `includes/config.example.php` → `includes/config.php`
    y poner los datos reales de la BD. (Este archivo no se sube a git.)
+   Copiar `.env.example` → `.env` y pegar la clave de Groq. (Tampoco va a git.)
 4. **Subir** los archivos al subdominio (Git de Hostinger o Administrador de archivos).
 5. **Crear el admin:** abrir `https://crm.smedtech.com.co/setup.php`, crear el usuario.
    **Luego BORRAR `setup.php` del servidor.**
@@ -389,7 +448,8 @@ docker rm -f crm-web crm-db            # borrar contenedores (la BD se conserva 
 - Escape de salida con `e()` — sin XSS.
 - `.htaccess` bloquea acceso directo a `includes/`, `database/`, `.sql`, `config.php`.
 - `noindex, nofollow` — fuera de buscadores.
-- **Bitácora de auditoría**: todo borrado/edición/login queda registrado con usuario,
+- **Nada se borra a mano** (v2): se archiva; la eliminación definitiva a los 2 años exige aprobación de un admin.
+- **Bitácora de auditoría**: todo archivado/restauración/eliminación/edición/login queda registrado con usuario,
   fecha e IP (`logs.php`, solo admin).
 - **Consola SQL** blindada: solo lectura, solo admin, `LIMIT` forzado y — si se configura
   `db_ro` — sobre un usuario MySQL sin permisos de escritura.

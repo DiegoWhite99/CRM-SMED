@@ -10,7 +10,7 @@ RedirectMatch 403 ^/?includes/.*$
 RedirectMatch 403 ^/?database/.*$
 
 # Proteger archivos sensibles
-<FilesMatch "(config\.php|\.sql|\.md|\.gitignore)$">
+<FilesMatch "(config\.php|\.sql|\.md|\.gitignore|^\.env.*)$">
   Require all denied
 </FilesMatch>
 

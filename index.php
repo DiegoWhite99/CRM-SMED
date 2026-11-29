@@ -2,19 +2,19 @@
 require __DIR__ . '/includes/bootstrap.php';
 requireLogin();
 
-$totServicios = (int) db()->query('SELECT COUNT(*) FROM servicios WHERE activo = 1')->fetchColumn();
-$totProductos = (int) db()->query('SELECT COUNT(*) FROM productos WHERE activo = 1')->fetchColumn();
-$totCotiza    = (int) db()->query('SELECT COUNT(*) FROM cotizaciones')->fetchColumn();
+$totServicios = (int) db()->query('SELECT COUNT(*) FROM servicios WHERE activo = 1 AND archivado_en IS NULL')->fetchColumn();
+$totProductos = (int) db()->query('SELECT COUNT(*) FROM productos WHERE activo = 1 AND archivado_en IS NULL')->fetchColumn();
+$totCotiza    = (int) db()->query('SELECT COUNT(*) FROM cotizaciones WHERE archivado_en IS NULL')->fetchColumn();
 
 $porCategoria = db()->query(
     'SELECT c.nombre, COUNT(s.id) AS n
        FROM categorias c
-       LEFT JOIN servicios s ON s.categoria_id = c.id AND s.activo = 1
+       LEFT JOIN servicios s ON s.categoria_id = c.id AND s.activo = 1 AND s.archivado_en IS NULL
       GROUP BY c.id ORDER BY c.id'
 )->fetchAll();
 
 $porTipo = db()->query(
-    'SELECT tipo_precio, COUNT(*) AS n FROM servicios WHERE activo = 1 GROUP BY tipo_precio'
+    'SELECT tipo_precio, COUNT(*) AS n FROM servicios WHERE activo = 1 AND archivado_en IS NULL GROUP BY tipo_precio'
 )->fetchAll(PDO::FETCH_KEY_PAIR);
 
 $titulo = 'Inicio';

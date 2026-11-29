@@ -14,9 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($op === 'guardar') {
         $id          = (int)($_POST['id'] ?? 0);
-        $categoria   = (int)($_POST['categoria_id'] ?? 0) ?: null;
+        $categoria   = (int)($_POST['categoria_id'] ?? 0);
         $nombre      = trim($_POST['nombre'] ?? '');
-        $codigo      = trim($_POST['codigo'] ?? '') ?: null;
         $descripcion = trim($_POST['descripcion'] ?? '');
         $unidad      = trim($_POST['unidad'] ?? 'unidad') ?: 'unidad';
         $precio      = $_POST['precio_unitario'] !== '' ? (float)$_POST['precio_unitario'] : 0;
@@ -24,20 +23,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stock       = $_POST['stock'] !== '' ? (int)$_POST['stock'] : null;
         $activo      = isset($_POST['activo']) ? 1 : 0;
 
-        if ($nombre === '') {
-            flash('El nombre es obligatorio.', 'error');
+        if ($nombre === '' || $categoria === 0) {
+            flash('Nombre y categoria (pilar) son obligatorios.', 'error');
             redirect('productos.php?accion=' . ($id ? "editar&id=$id" : 'nuevo'));
         }
 
         try {
+            // Codigo estandar SD/SN/SS-###, compartido con los servicios del pilar.
+            $actual = null;
+            if ($id > 0) {
+                $stA = db()->prepare('SELECT codigo FROM productos WHERE id=?');
+                $stA->execute([$id]);
+                $actual = $stA->fetchColumn() ?: null;
+            }
+            $codigo = codigoParaGuardar($actual, $categoria);
+
             if ($id > 0) {
                 db()->prepare(
-                    'UPDATE productos SET categoria_id=?, nombre=?, codigo=?, descripcion=?, unidad=?,
+                    // codigo_anterior va PRIMERO: MySQL evalua el SET en orden.
+                    'UPDATE productos SET codigo_anterior = IF(? <> COALESCE(codigo, \'\'), codigo, codigo_anterior),
+                        categoria_id=?, nombre=?, codigo=?, descripcion=?, unidad=?,
                         precio_unitario=?, costo=?, stock=?, activo=? WHERE id=?'
-                )->execute([$categoria,$nombre,$codigo,$descripcion,$unidad,$precio,$costo,$stock,$activo,$id]);
+                )->execute([$codigo,$categoria,$nombre,$codigo,$descripcion,$unidad,$precio,$costo,$stock,$activo,$id]);
                 registrarLog('editar', 'producto', $id, trim(($codigo ?: '') . ' · ' . $nombre, ' ·'),
                     ['precio_unitario'=>$precio, 'costo'=>$costo, 'stock'=>$stock, 'activo'=>$activo]);
-                flash('Producto actualizado.');
+                flash($actual && $actual !== $codigo ? "Producto actualizado. Nuevo codigo $codigo (antes $actual)." : 'Producto actualizado.');
             } else {
                 db()->prepare(
                     'INSERT INTO productos (categoria_id,nombre,codigo,descripcion,unidad,precio_unitario,costo,stock,activo)
@@ -45,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 )->execute([$categoria,$nombre,$codigo,$descripcion,$unidad,$precio,$costo,$stock,$activo]);
                 registrarLog('crear', 'producto', (int)db()->lastInsertId(), trim(($codigo ?: '') . ' · ' . $nombre, ' ·'),
                     ['precio_unitario'=>$precio, 'costo'=>$costo, 'stock'=>$stock]);
-                flash('Producto creado.');
+                flash("Producto creado con el codigo $codigo.");
             }
         } catch (PDOException $e) {
             flash($e->getCode() === '23000' ? 'Ese codigo ya existe.' : 'Error al guardar.', 'error');
@@ -66,21 +76,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('productos.php');
     }
 
+    // v2: nada se borra. "Eliminar" archiva (se restaura desde Archivo).
     if ($op === 'eliminar') {
-        requireRol('admin');
-        $id = (int)($_POST['id'] ?? 0);
-        $st = db()->prepare('SELECT * FROM productos WHERE id=?');
-        $st->execute([$id]);
-        $p = $st->fetch();
-        db()->prepare('DELETE FROM productos WHERE id = ?')->execute([$id]);
-        registrarLog('eliminar', 'producto', $id, $p['nombre'] ?? "#$id",
-            $p ? ['precio_unitario'=>$p['precio_unitario'], 'costo'=>$p['costo']] : null);
-        flash('Producto eliminado.');
+        if (!tieneRol('admin') && !puede('catalogo_borrar')) { http_response_code(403); exit('Sin permiso.'); }
+        $n = archivar('producto', [(int)($_POST['id'] ?? 0)]);
+        flash($n ? 'Producto archivado. Puedes restaurarlo desde Archivo.' : 'No se encontro el producto.');
         redirect('productos.php');
     }
 }
 
-$categorias = db()->query('SELECT id, nombre FROM categorias ORDER BY id')->fetchAll();
+$categorias = categoriasCatalogo();
 
 /* ----------------------------------------------------------------- *
  *  FORMULARIO
@@ -110,13 +115,14 @@ if ($accion === 'nuevo' || $accion === 'editar') {
       <div class="grid-2">
         <label class="field"><span>Nombre *</span>
           <input type="text" name="nombre" value="<?= e($p['nombre']) ?>" required></label>
-        <label class="field"><span>Codigo</span>
-          <input type="text" name="codigo" value="<?= e($p['codigo']) ?>"></label>
-        <label class="field"><span>Categoria</span>
-          <select name="categoria_id">
-            <option value="">— Sin categoria —</option>
+        <label class="field"><span>Codigo (automatico)</span>
+          <input type="text" value="<?= e($p['codigo'] ?: 'Se asigna al guardar') ?>" readonly class="input--ro"
+                 title="S + pilar (D Dev · N Networks · S Support) + consecutivo"></label>
+        <label class="field"><span>Categoria / pilar *</span>
+          <select name="categoria_id" required>
+            <option value="">— Elige —</option>
             <?php foreach ($categorias as $c): ?>
-              <option value="<?= $c['id'] ?>" <?= $c['id']==$p['categoria_id']?'selected':'' ?>><?= e($c['nombre']) ?></option>
+              <option value="<?= $c['id'] ?>" <?= $c['id']==$p['categoria_id']?'selected':'' ?>>S<?= e($c['pilar']) ?> · <?= e($c['nombre']) ?></option>
             <?php endforeach; ?>
           </select></label>
         <label class="field"><span>Unidad</span>
@@ -130,6 +136,9 @@ if ($accion === 'nuevo' || $accion === 'editar') {
       </div>
       <label class="field"><span>Descripcion</span>
         <textarea name="descripcion" rows="2"><?= e($p['descripcion']) ?></textarea></label>
+      <?php if (!empty($p['codigo_anterior'])): ?>
+        <p class="hint">Codigo anterior: <code><?= e($p['codigo_anterior']) ?></code></p>
+      <?php endif; ?>
       <label class="check"><input type="checkbox" name="activo" <?= $p['activo']?'checked':'' ?>> Activo</label>
       <button type="submit" class="btn btn--primary">Guardar producto</button>
     </form>
@@ -142,13 +151,37 @@ if ($accion === 'nuevo' || $accion === 'editar') {
  *  LISTA
  * ----------------------------------------------------------------- */
 $q = trim($_GET['q'] ?? '');
-$sql = 'SELECT p.*, c.nombre AS categoria FROM productos p
-        LEFT JOIN categorias c ON c.id = p.categoria_id WHERE 1=1';
+$fPilar = isset(PILARES[$_GET['pilar'] ?? '']) ? $_GET['pilar'] : '';
+$sql = 'SELECT p.*, c.nombre AS categoria, c.pilar FROM productos p
+        LEFT JOIN categorias c ON c.id = p.categoria_id WHERE p.archivado_en IS NULL';
 $params = [];
-if ($q !== '') { $sql .= ' AND (p.nombre LIKE ? OR p.codigo LIKE ?)'; $params[] = "%$q%"; $params[] = "%$q%"; }
-$sql .= ' ORDER BY p.nombre';
+if ($fPilar)   { $sql .= ' AND c.pilar = ?'; $params[] = $fPilar; }
+if ($q !== '') { $sql .= ' AND (p.nombre LIKE ? OR p.codigo LIKE ? OR p.codigo_anterior LIKE ?)'; array_push($params, "%$q%", "%$q%", "%$q%"); }
+$sql .= ' ORDER BY p.codigo';
 $stmt = db()->prepare($sql); $stmt->execute($params);
 $productos = $stmt->fetchAll();
+
+/* Exportar lo que se esta viendo: Excel, CSV o PDF (mismo formato que la importacion). */
+$fmtExport = $_GET['export'] ?? '';
+if (in_array($fmtExport, ['csv', 'xlsx', 'pdf'], true)) {
+    require __DIR__ . '/includes/export.php';
+    $filas = array_map(fn($p) => [
+        (string)$p['codigo'], $p['nombre'], $p['pilar'] ? 'S' . $p['pilar'] . ' · ' . PILARES[$p['pilar']] : '',
+        (string)$p['categoria'], $p['unidad'], (int)$p['precio_unitario'],
+        $p['costo'] === null ? '' : (int)$p['costo'], $p['stock'] === null ? '' : (int)$p['stock'],
+        (string)$p['descripcion'], $p['activo'] ? 'Si' : 'No',
+    ], $productos);
+    registrarLog('exportar', 'producto', null, 'Catalogo de productos (' . strtoupper($fmtExport) . ', ' . count($filas) . ' filas)');
+    if ($fmtExport === 'pdf') {
+        $pdfFilas = array_map(fn($f) => [$f[0], $f[1], $f[3], $f[4], money($f[5]),
+            $f[6] === '' ? '—' : money($f[6]), $f[7] === '' ? '—' : (string)$f[7], $f[9]], $filas);
+        exportarPdfTabla('catalogo_productos', 'Catálogo de productos',
+            ['Codigo', 'Producto', 'Categoria', 'Unidad', 'Precio', 'Costo', 'Stock', 'Activo'], $pdfFilas,
+            'SD = Smed Dev · SN = Smed Networks · SS = Smed Support');
+    }
+    despacharExport('catalogo_productos', COLUMNAS_PRODUCTOS, $filas);
+}
+$qsExport = fn($fmt) => 'productos.php?' . http_build_query(array_merge($_GET, ['export' => $fmt]));
 
 $puedeEditar = tieneRol('admin', 'gerencia');
 $titulo = 'Productos';
@@ -157,13 +190,25 @@ require __DIR__ . '/includes/subnav_catalogo.php';
 ?>
 <div class="page-head">
   <h1>Productos <span class="muted">(<?= count($productos) ?>)</span></h1>
-  <?php if ($puedeEditar): ?>
-    <a href="productos.php?accion=nuevo" class="btn btn--primary btn--sm">+ Nuevo producto</a>
-  <?php endif; ?>
+  <div class="acciones">
+    <a href="<?= e($qsExport('xlsx')) ?>" class="btn btn--ghost btn--sm">Excel</a>
+    <a href="<?= e($qsExport('pdf')) ?>" class="btn btn--ghost btn--sm">PDF</a>
+    <a href="<?= e($qsExport('csv')) ?>" class="btn btn--ghost btn--sm">CSV</a>
+    <?php if ($puedeEditar): ?>
+      <a href="catalogo_importar.php?tipo=productos" class="btn btn--ghost btn--sm">Importar</a>
+      <a href="productos.php?accion=nuevo" class="btn btn--primary btn--sm">+ Nuevo producto</a>
+    <?php endif; ?>
+  </div>
 </div>
 
 <form method="get" class="filtros">
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="Buscar nombre o codigo...">
+  <select name="pilar">
+    <option value="">Todos los pilares</option>
+    <?php foreach (PILARES as $k => $t): ?>
+      <option value="<?= $k ?>" <?= $fPilar === $k ? 'selected' : '' ?>>S<?= $k ?> · <?= e($t) ?></option>
+    <?php endforeach; ?>
+  </select>
   <button class="btn btn--ghost btn--sm">Filtrar</button>
   <a href="productos.php" class="btn btn--ghost btn--sm">Limpiar</a>
 </form>
@@ -194,10 +239,10 @@ require __DIR__ . '/includes/subnav_catalogo.php';
               <?= csrfField() ?><input type="hidden" name="op" value="toggle"><input type="hidden" name="id" value="<?= $p['id'] ?>">
               <button class="btn btn--ghost btn--xs"><?= $p['activo']?'Desactivar':'Activar' ?></button>
             </form>
-            <?php if (tieneRol('admin')): ?>
-            <form method="post" class="inline" onsubmit="return confirm('Eliminar este producto?');">
+            <?php if (tieneRol('admin') || puede('catalogo_borrar')): ?>
+            <form method="post" class="inline" onsubmit="return confirm('¿Archivar este producto? Sale del catalogo, pero se conserva y se puede restaurar.');">
               <?= csrfField() ?><input type="hidden" name="op" value="eliminar"><input type="hidden" name="id" value="<?= $p['id'] ?>">
-              <button class="btn btn--danger btn--xs">Eliminar</button>
+              <button class="btn btn--danger btn--xs">Archivar</button>
             </form>
             <?php endif; ?>
           <?php else: ?><span class="muted">—</span><?php endif; ?>

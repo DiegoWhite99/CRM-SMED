@@ -121,16 +121,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('usuarios.php');
         }
 
-        db()->prepare('DELETE FROM usuarios WHERE id=?')->execute([$id]);
-        registrarLog('eliminar', 'usuario', $id, $u['nombre']);
-        flash("Usuario \"{$u['nombre']}\" eliminado.");
+        // v2: se ARCHIVA (queda inactivo y fuera de la lista). Se restaura desde Archivo.
+        archivar('usuario', [$id]);
+        flash("Usuario \"{$u['nombre']}\" archivado: ya no puede entrar. Se puede restaurar desde Archivo.");
         redirect('usuarios.php');
     }
 }
 
 $usuarios = db()->query(
     'SELECT u.*, (SELECT COUNT(*) FROM usuario_permisos p WHERE p.usuario_id = u.id) AS n_perms
-       FROM usuarios u ORDER BY u.activo DESC, u.nombre'
+       FROM usuarios u WHERE u.archivado_en IS NULL ORDER BY u.activo DESC, u.nombre'
 )->fetchAll();
 
 // Permisos de cada uno, para precargar las casillas al editar.
@@ -199,10 +199,10 @@ require __DIR__ . '/includes/layout_header.php';
                       'permisos' => $permsPorUsuario[(int)$u['id']],
                   ], JSON_UNESCAPED_UNICODE)) ?>">Editar</button>
           <?php if (!$esYo): ?>
-            <form method="post" class="inline" onsubmit="return confirm('Eliminar a <?= e($u['nombre']) ?>? No se puede deshacer.');">
+            <form method="post" class="inline" onsubmit="return confirm('¿Archivar a <?= e($u['nombre']) ?>? Queda sin acceso; se puede restaurar desde Archivo.');">
               <?= csrfField() ?><input type="hidden" name="op" value="eliminar">
               <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
-              <button class="btn btn--danger btn--xs">Eliminar</button>
+              <button class="btn btn--danger btn--xs">Archivar</button>
             </form>
           <?php endif; ?>
         </td>

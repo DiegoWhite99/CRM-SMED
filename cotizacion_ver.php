@@ -69,7 +69,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['op'] ?? '') === 'generar_o
             "$numero · generada desde " . $src['numero'] . ' · ' . $src['cliente_nombre'] . ' · ' . money($src['total']),
             ['origen_id' => $id, 'origen_numero' => $src['numero'], 'total' => $src['total']]);
 
-        flash("Orden de pago $numero generada desde " . $src['numero'] . '.');
+        // v2: a quien se le emite una orden de pago pasa a Clientes (o se actualiza).
+        $cliId = sincronizarClienteDeOrden($nuevoId);
+
+        flash("Orden de pago $numero generada desde " . $src['numero'] . '.'
+            . ($cliId ? ' El cliente quedo registrado en Clientes con su seguimiento.' : ''));
         redirect('cotizacion_ver.php?id=' . $nuevoId);
     } catch (Throwable $ex) {
         $pdo->rollBack();
@@ -108,12 +112,23 @@ if ($esOrden && $cot['origen_id']) {
 // Plataformas a las que se puede convertir una cotizacion aprobada.
 $proyectos = [];
 try {
-    $proyectos = db()->query('SELECT id, nombre, emoji FROM proyectos WHERE activo=1 ORDER BY orden')->fetchAll();
+    $proyectos = db()->query('SELECT id, nombre, emoji FROM proyectos WHERE activo=1 AND archivado_en IS NULL ORDER BY orden')->fetchAll();
 } catch (PDOException $e) { /* BD sin migrar */ }
 
 $titulo = ($esOrden ? 'Orden de pago ' : 'Cotizacion ') . ($cot['numero'] ?: '');
 require __DIR__ . '/includes/layout_header.php';
 ?>
+<?php if (!empty($cot['archivado_en'])): ?>
+  <div class="flash flash--error no-print">
+    📦 Este documento está <strong>archivado</strong> desde el <?= e(date('d/m/Y', strtotime($cot['archivado_en']))) ?>:
+    no cuenta en listas ni métricas.
+    <?php if (puede('archivo')): ?><a href="archivo.php?ent=<?= e($cot['tipo']) ?>">Restaurar desde Archivo</a><?php endif; ?>
+  </div>
+<?php endif; ?>
+<?php if (!empty($cot['cliente_id'])): ?>
+  <p class="muted no-print" style="margin:.2rem 0 .6rem">👤 Cliente en seguimiento:
+    <a href="cliente.php?id=<?= (int)$cot['cliente_id'] ?>">ver ficha del cliente</a></p>
+<?php endif; ?>
 <div class="page-head no-print">
   <a href="cotizaciones.php<?= $esOrden ? '?tipo=orden' : '' ?>" class="btn btn--ghost btn--sm">&larr; Volver</a>
   <div class="acciones">

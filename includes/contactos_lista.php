@@ -111,16 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($op === 'eliminar') {
         requireRol('admin', 'gerencia');
         $cid = (int)($_POST['id'] ?? 0);
-        $st = db()->prepare('SELECT razon_social, prospecto_id FROM clientes WHERE id = ?');
-        $st->execute([$cid]);
-        $c = $st->fetch();
-        if ($c && $c['prospecto_id']) {
-            db()->prepare('UPDATE prospectos SET promovido = 0, cliente_id = NULL WHERE id = ?')
-                ->execute([(int)$c['prospecto_id']]);
-        }
-        db()->prepare('DELETE FROM clientes WHERE id = ?')->execute([$cid]);
-        registrarLog('eliminar', $rol, $cid, $c['razon_social'] ?? "#$cid");
-        flash(ucfirst($cfg['singular']) . ' eliminado. Vuelve al pool si venia de la Camara.');
+        // v2: se ARCHIVA con su seguimiento y vinculos intactos (se restaura desde Archivo).
+        $n = archivar($rol, [$cid]);
+        flash($n ? ucfirst($cfg['singular']) . ' archivado. Se puede restaurar desde Archivo con todo su seguimiento.' : 'No se encontro el registro.');
         redirect($cfg['lista']);
     }
 }
@@ -259,7 +252,13 @@ $q      = trim($_GET['q'] ?? '');
 $fEstado = array_key_exists($_GET['estado'] ?? '', $estados) ? $_GET['estado'] : '';
 $fTipo   = in_array($_GET['tipo'] ?? '', ['natural', 'juridica'], true) ? $_GET['tipo'] : '';
 
-$where = ['c.rol = ?']; $params = [$rol];
+// v2: las ordenes de pago emitidas registran solas a sus clientes.
+if ($rol === 'cliente') {
+    $nSync = sincronizarClientesPendientes();
+    if ($nSync) flash("$nSync orden(es) de pago se enlazaron con su cliente (creado o actualizado automaticamente).");
+}
+
+$where = ['c.rol = ?', 'c.archivado_en IS NULL']; $params = [$rol];
 if ($q !== '')       { $where[] = '(c.razon_social LIKE ? OR c.correo LIKE ? OR c.numero_identificacion LIKE ?)';
                        $params[] = "%$q%"; $params[] = "%$q%"; $params[] = "%$q%"; }
 if ($fEstado !== '') { $where[] = 'c.estado = ?'; $params[] = $fEstado; }

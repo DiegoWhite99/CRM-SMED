@@ -44,6 +44,31 @@ function db(): PDO
     return $pdo;
 }
 
+/**
+ * Variables de entorno del archivo .env (raiz del proyecto). Formato KEY=valor,
+ * lineas con # son comentarios. Tienen prioridad las variables reales del
+ * servidor (getenv). Devuelve $defecto si no existe o esta vacia.
+ */
+function env(string $clave, ?string $defecto = null): ?string
+{
+    static $vars = null;
+    if ($vars === null) {
+        $vars = [];
+        $ruta = __DIR__ . '/../.env';
+        if (is_file($ruta)) {
+            foreach (file($ruta, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
+                $l = trim($l);
+                if ($l === '' || $l[0] === '#' || !str_contains($l, '=')) continue;
+                [$k, $v] = array_map('trim', explode('=', $l, 2));
+                $vars[$k] = trim($v, "\"'");
+            }
+        }
+    }
+    $real = getenv($clave);
+    $v = ($real !== false && $real !== '') ? $real : ($vars[$clave] ?? '');
+    return $v !== '' ? $v : $defecto;
+}
+
 /** Devuelve la configuracion completa de la app. */
 function config(): array
 {

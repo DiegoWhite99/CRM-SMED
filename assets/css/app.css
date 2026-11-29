@@ -592,3 +592,85 @@ a.embudo__f:hover .embudo__t{color:var(--tinta)}
 .timeline__body{flex:1;min-width:0}
 .timeline__cab{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .timeline__body p{margin:3px 0 0;color:var(--tinta);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* =====================================================================
+   v2.0.0 · Archivo, gastos fijos, informe mensual y agente financiero
+   ===================================================================== */
+.sidebar__ver{margin-top:auto;padding:10px 14px 0;font-size:.72rem;color:var(--gris)}
+.input--ro{background:var(--superficie-2)!important;color:var(--gris);cursor:not-allowed}
+
+/* Eliminaciones programadas (archivo.php) */
+.aviso-purga{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  background:#fff5e6;border:1px solid #f3c98b;border-left:4px solid var(--warn);
+  border-radius:var(--radio);padding:12px 16px;margin-bottom:12px}
+.aviso-purga--ok{background:var(--azul-claro);border-color:#cfe0fb;border-left-color:var(--azul)}
+.aviso-purga .badge{margin-right:4px}
+:root[data-tema="oscuro"] .aviso-purga{background:#3a2a10;border-color:#7a5418}
+:root[data-tema="oscuro"] .aviso-purga--ok{background:#12233f;border-color:#264a80}
+.notif__lista--sis{border-bottom:1px solid var(--linea)}
+
+/* Gastos fijos (finanzas.php) */
+.fijos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:6px}
+.fijo-card{background:var(--superficie);border:1px solid var(--linea);border-left:4px solid var(--linea);
+  border-radius:var(--radio);padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.fijo-card--pagado{border-left-color:var(--ok)}
+.fijo-card--pronto{border-left-color:var(--warn)}
+.fijo-card--vencido{border-left-color:var(--error)}
+.fijo-card--off{opacity:.55}
+.fijo-card__monto{font-size:1.15rem;font-weight:800}
+.fijo-card__acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.sugerencia{background:var(--azul-claro);border:1px dashed #9ec2f7;border-radius:var(--radio);
+  padding:10px 14px;margin:0 0 12px}
+:root[data-tema="oscuro"] .sugerencia{background:#12233f;border-color:#264a80}
+.dias-pend{font-weight:700}
+.dias-pend--30{color:var(--warn)} .dias-pend--60{color:var(--error)}
+
+/* Agente financiero */
+.agente{background:var(--superficie);border:1px solid var(--linea);border-radius:var(--radio);
+  padding:16px;margin:1.4rem 0;box-shadow:var(--sombra)}
+.agente__cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.agente__cab h2{margin:0;font-size:1.1rem}
+.agente__chat{display:flex;flex-direction:column;gap:10px;max-height:560px;overflow-y:auto;padding:4px}
+.agente__msg{border-radius:10px;padding:10px 14px;line-height:1.5;font-size:.93rem}
+.agente__msg--yo{align-self:flex-end;background:var(--azul);color:#fff;max-width:80%}
+.agente__msg--ia{background:var(--superficie-2);max-width:100%}
+.agente__msg--ia h3{font-size:.98rem;margin:.6rem 0 .3rem;color:var(--azul)}
+.agente__msg--ia h3:first-child{margin-top:0}
+.agente__msg--ia ul{margin:.2rem 0 .5rem;padding-left:1.2rem}
+.agente__msg--ia p{margin:.3rem 0}
+.agente__msg--err{background:#fde8e8;color:var(--error)}
+.agente__meta{font-size:.72rem;color:var(--gris);margin-top:4px}
+.agente__form{display:flex;gap:8px;margin-top:12px}
+.agente__form input{flex:1}
+.agente__chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.agente__chips button{font-size:.8rem}
+.agente__pensando{color:var(--gris);font-style:italic}
+
+/* Informe mensual (finanzas_informe.php) */
+.inf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.inf-kpi{background:var(--superficie);border:1px solid var(--linea);border-radius:var(--radio);padding:12px 14px}
+.inf-kpi__lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;color:var(--gris)}
+.inf-kpi__num{font-size:1.35rem;font-weight:800;display:block}
+.inf-kpi__var{font-size:.8rem}
+.var--sube{color:var(--error)} .var--baja{color:var(--ok)}
+.var--sube-bien{color:var(--ok)} .var--baja-mal{color:var(--error)}
+.graf-doble{display:flex;align-items:flex-end;gap:8px;height:200px;margin-bottom:6px}
+.graf-doble__col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;min-width:0}
+.graf-doble__par{flex:1;width:100%;display:flex;align-items:flex-end;gap:2px}
+.graf-doble__b{flex:1;border-radius:4px 4px 0 0;min-height:0}
+.graf-doble__b--in{background:var(--ok)} .graf-doble__b--out{background:var(--warn)}
+.graf-leyenda{display:flex;gap:14px;font-size:.8rem;color:var(--gris);margin-top:6px}
+.graf-leyenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.dona{width:150px;height:150px;border-radius:50%;margin:0 auto;position:relative}
+.dona::after{content:"";position:absolute;inset:28px;border-radius:50%;background:var(--superficie)}
+.dona__centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;z-index:1;font-size:.8rem;color:var(--gris)}
+.dona__centro strong{font-size:1rem;color:var(--tinta)}
+.inf-agente{border-left:4px solid var(--azul)}
+@media print{
+  .agente,.mes-nav,.page-head .acciones{display:none!important}
+  .panel,.inf-kpi{break-inside:avoid;box-shadow:none}
+  .graf-grid{grid-template-columns:1fr 1fr}
+}
+.md-tabla{margin:.4rem 0 .8rem;font-size:.86rem;background:var(--superficie)}
+.md-tabla td,.md-tabla th{padding:5px 8px}

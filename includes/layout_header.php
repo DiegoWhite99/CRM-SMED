@@ -55,7 +55,7 @@ $tituloPagina = $titulo ?? 'CRM SMED';
     <?php endif; ?>
 
     <?php // Servicios y Productos comparten un solo hueco: dentro tienen su propio sub-menu.
-          $enCatalogo = in_array($pagina, ['servicios.php', 'productos.php'], true); ?>
+          $enCatalogo = in_array($pagina, ['servicios.php', 'productos.php', 'catalogo_importar.php'], true); ?>
     <?php if (puede('catalogo')): ?>
       <a href="servicios.php" class="<?= $enCatalogo ? 'is-active' : '' ?>">Servicios y Productos</a>
     <?php endif; ?>
@@ -76,16 +76,21 @@ $tituloPagina = $titulo ?? 'CRM SMED';
     <?php endif; ?>
 
     <?php if (puede('finanzas')): ?>
-      <a href="finanzas.php" class="<?= $pagina === 'finanzas.php' ? 'is-active' : '' ?>">Control de Gastos</a>
+      <a href="finanzas.php" class="<?= in_array($pagina, ['finanzas.php', 'finanzas_informe.php'], true) ? 'is-active' : '' ?>">Control de Gastos</a>
     <?php endif; ?>
 
     <?php if (puede('sql') || puede('reportes') || puede('eventos')): ?>
       <a href="sql.php" class="<?= $pagina === 'sql.php' ? 'is-active' : '' ?>">SQL</a>
     <?php endif; ?>
 
+    <?php if (puede('archivo')): ?>
+      <a href="archivo.php" class="<?= $pagina === 'archivo.php' ? 'is-active' : '' ?>">Archivo</a>
+    <?php endif; ?>
+
     <?php if (puede('usuarios')): ?>
       <a href="usuarios.php" class="<?= $pagina === 'usuarios.php' ? 'is-active' : '' ?>">Admin</a>
     <?php endif; ?>
+    <span class="sidebar__ver">v<?= e(APP_VERSION) ?></span>
   </nav>
   <div class="sidebar__backdrop" id="navBackdrop" hidden></div>
   <div class="topbar__user">
@@ -114,18 +119,40 @@ $tituloPagina = $titulo ?? 'CRM SMED';
     $avisosNav = [];
     try { $avisosNav = avisosSuscripciones(30); } catch (Throwable $e) { /* BD sin migrar */ }
     $nMora = count(array_filter($avisosNav, fn($a) => $a['estado'] === 'moroso'));
+
+    // v2: alertas del sistema (no se descartan: requieren una accion).
+    //  - eliminaciones programadas del archivo (aprobar o revisar)
+    //  - gastos fijos por pagar (vencidos o en <= 3 dias)
+    $alertasSis = [];
+    if (puede('archivo') || tieneRol('admin')) {
+        foreach (purgasVigentes() as $pg) {
+            if ($pg['estado'] === 'pendiente') {
+                $alertasSis[] = ['url' => 'archivo.php', 'urgente' => true, 'tit' => '🗑️ Eliminación programada',
+                                 'txt' => textoPurga($pg) . ' Requiere aprobación.'];
+            }
+        }
+    }
+    if (puede('finanzas')) {
+        foreach (alertasGastosFijos() as $gf) {
+            $diasGf = (int)$gf['dias'];   // ojo: no usar $d, las paginas lo usan
+            $alertasSis[] = ['url' => 'finanzas.php#fijos', 'urgente' => $diasGf < 0, 'tit' => '💸 ' . $gf['concepto'],
+                             'txt' => money($gf['monto']) . ' · ' . ($diasGf < 0 ? 'vencido hace ' . abs($diasGf) . ' día(s)' : ($diasGf === 0 ? 'se paga HOY' : "se paga en $diasGf día(s)"))];
+        }
+    }
+    $nAvisos = count($avisosNav) + count($alertasSis);
+    $hayUrgente = $nMora || array_filter($alertasSis, fn($a) => $a['urgente']);
     ?>
     <div class="notif">
-      <button type="button" class="notif__btn<?= $avisosNav ? ' has-avisos' : '' ?>" id="btnNotif"
+      <button type="button" class="notif__btn<?= $nAvisos ? ' has-avisos' : '' ?>" id="btnNotif"
               aria-label="Avisos" aria-expanded="false"
-              title="<?= $avisosNav ? count($avisosNav) . ' aviso(s)' : 'Sin avisos' ?>">
+              title="<?= $nAvisos ? $nAvisos . ' aviso(s)' : 'Sin avisos' ?>">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
           <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
         </svg>
-        <?php if ($avisosNav): ?>
-          <span class="notif__badge<?= $nMora ? ' notif__badge--mora' : '' ?>"><?= count($avisosNav) ?></span>
+        <?php if ($nAvisos): ?>
+          <span class="notif__badge<?= $hayUrgente ? ' notif__badge--mora' : '' ?>" data-sis="<?= count($alertasSis) ?>"><?= $nAvisos ?></span>
         <?php endif; ?>
       </button>
 
@@ -139,8 +166,24 @@ $tituloPagina = $titulo ?? 'CRM SMED';
           <?php endif; ?>
         </header>
 
-        <p class="notif__vacio" id="notifVacio"<?= $avisosNav ? ' hidden' : '' ?>>
-          Sin clientes en mora ni renovaciones proximas. 👌
+        <?php if ($alertasSis): ?>
+          <ul class="notif__lista notif__lista--sis">
+            <?php foreach ($alertasSis as $al): ?>
+              <li>
+                <a href="<?= e($al['url']) ?>" class="notif__item">
+                  <span class="notif__punto<?= $al['urgente'] ? ' es-mora' : '' ?>"></span>
+                  <span class="notif__txt">
+                    <strong><?= e($al['tit']) ?></strong>
+                    <small class="notif__cuando<?= $al['urgente'] ? ' es-mora' : '' ?>"><?= e($al['txt']) ?></small>
+                  </span>
+                </a>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+
+        <p class="notif__vacio" id="notifVacio"<?= $nAvisos ? ' hidden' : '' ?>>
+          Sin avisos: nada vencido ni por aprobar. 👌
         </p>
 
         <?php if ($avisosNav): ?>
@@ -247,6 +290,7 @@ $tituloPagina = $titulo ?? 'CRM SMED';
   const csrf  = document.getElementById('notifCsrf');
 
   function repintar(restantes) {
+    restantes += parseInt(badge?.dataset.sis || '0', 10);   // las alertas del sistema no se descartan
     if (restantes > 0) {
       badge.textContent = restantes;
       // Si ya no queda nadie en mora, el contador deja de ser rojo.

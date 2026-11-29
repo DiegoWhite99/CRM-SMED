@@ -65,7 +65,7 @@ function guardarPing(int $proyectoId, bool $ok, int $codigo, int $ms): void
  */
 function refrescarPings(bool $forzar = false): int
 {
-    $sql = 'SELECT id, url FROM proyectos WHERE url IS NOT NULL AND url <> "" AND activo = 1';
+    $sql = 'SELECT id, url FROM proyectos WHERE url IS NOT NULL AND url <> "" AND activo = 1 AND archivado_en IS NULL';
     if (!$forzar) {
         $sql .= ' AND (ping_en IS NULL OR ping_en < DATE_SUB(NOW(), INTERVAL ' . PING_CACHE . ' SECOND))';
     }
@@ -121,7 +121,7 @@ function resumenGeneral(): array
                 SUM(estado = 'produccion') AS en_produccion,
                 SUM(url IS NOT NULL AND url <> '') AS publicados,
                 SUM(ping_ok = 0)  AS caidos
-           FROM proyectos WHERE activo = 1"
+           FROM proyectos WHERE activo = 1 AND archivado_en IS NULL"
     )->fetch();
 
     // Un solo recorrido: reparto por estado y por segmento, y las dos cifras de dinero.
@@ -143,7 +143,7 @@ function resumenGeneral(): array
                             THEN (CASE WHEN periodicidad='anual' THEN precio/12 ELSE precio END) END), 0) AS mrr_potencial,
             IFNULL(SUM(CASE WHEN estado = 'moroso'
                             THEN (CASE WHEN periodicidad='anual' THEN precio/12 ELSE precio END) END), 0) AS mrr_en_riesgo
-         FROM suscripciones"
+         FROM suscripciones WHERE archivado_en IS NULL"
     )->fetch();
 
     $mrr = (float)$s['mrr'];
@@ -185,17 +185,17 @@ function proyectosConCifras(): array
     return db()->query(
         "SELECT p.*,
                 (SELECT COUNT(*) FROM suscripciones s
-                  WHERE s.proyecto_id = p.id AND s.estado = 'activo')            AS n_activos,
+                  WHERE s.proyecto_id = p.id AND s.estado = 'activo' AND s.archivado_en IS NULL) AS n_activos,
                 (SELECT COUNT(*) FROM suscripciones s
-                  WHERE s.proyecto_id = p.id AND s.estado = 'activo' AND s.segmento = 'B2B') AS n_b2b,
+                  WHERE s.proyecto_id = p.id AND s.estado = 'activo' AND s.segmento = 'B2B' AND s.archivado_en IS NULL) AS n_b2b,
                 (SELECT COUNT(*) FROM suscripciones s
-                  WHERE s.proyecto_id = p.id AND s.estado = 'activo' AND s.segmento = 'B2C') AS n_b2c,
+                  WHERE s.proyecto_id = p.id AND s.estado = 'activo' AND s.segmento = 'B2C' AND s.archivado_en IS NULL) AS n_b2c,
                 (SELECT IFNULL(SUM(CASE WHEN s.periodicidad = 'anual'
                                         THEN s.precio / 12 ELSE s.precio END), 0)
                    FROM suscripciones s
-                  WHERE s.proyecto_id = p.id AND s.estado = 'activo')            AS mrr
+                  WHERE s.proyecto_id = p.id AND s.estado = 'activo' AND s.archivado_en IS NULL) AS mrr
            FROM proyectos p
-          WHERE p.activo = 1
+          WHERE p.activo = 1 AND p.archivado_en IS NULL
           ORDER BY p.orden, p.nombre"
     )->fetchAll();
 }
@@ -212,10 +212,10 @@ function avisosSuscripciones(int $dias = 30): array
                 DATEDIFF(s.proxima_renovacion, CURDATE()) AS dias
            FROM suscripciones s
            JOIN proyectos p ON p.id = s.proyecto_id
-          WHERE s.estado = 'moroso'
+          WHERE s.archivado_en IS NULL AND p.archivado_en IS NULL AND (s.estado = 'moroso'
              OR (s.estado = 'activo'
                  AND s.proxima_renovacion IS NOT NULL
-                 AND s.proxima_renovacion <= DATE_ADD(CURDATE(), INTERVAL ? DAY))
+                 AND s.proxima_renovacion <= DATE_ADD(CURDATE(), INTERVAL ? DAY)))
           ORDER BY (s.estado = 'moroso') DESC, s.proxima_renovacion ASC"
     );
     $st->execute([$dias]);

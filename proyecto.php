@@ -64,14 +64,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $st = db()->prepare('SELECT cliente_nombre FROM suscripciones WHERE id=? AND proyecto_id=?');
         $st->execute([$sid, $id]);
         $nom = (string)$st->fetchColumn();
-        db()->prepare('DELETE FROM suscripciones WHERE id=? AND proyecto_id=?')->execute([$sid, $id]);
-        registrarLog('eliminar', 'suscripcion', $sid, $nom);
-        flash('Cliente eliminado.');
+        // v2: se archiva (no se borra).
+        archivar('suscripcion', [$sid], $nom);
+        flash('Cliente archivado. Se puede restaurar desde Archivo.');
         redirect("proyecto.php?id=$id");
     }
 }
 
-$st = db()->prepare('SELECT * FROM proyectos WHERE id=?');
+$st = db()->prepare('SELECT * FROM proyectos WHERE id=? AND archivado_en IS NULL');
 $st->execute([$id]);
 $proy = $st->fetch();
 if (!$proy) { flash('Proyecto no encontrado.', 'error'); redirect('proyectos.php'); }
@@ -80,7 +80,7 @@ $fEstado = $_GET['estado'] ?? '';
 $fSeg    = $_GET['segmento'] ?? '';
 $q       = trim($_GET['q'] ?? '');
 
-$sql = 'SELECT * FROM suscripciones WHERE proyecto_id = ?';
+$sql = 'SELECT * FROM suscripciones WHERE proyecto_id = ? AND archivado_en IS NULL';
 $params = [$id];
 if (in_array($fEstado, ESTADOS_SUSCRIPCION, true)) { $sql .= ' AND estado=?'; $params[] = $fEstado; }
 if (in_array($fSeg, ['B2B','B2C'], true)) { $sql .= ' AND segmento=?'; $params[] = $fSeg; }
@@ -208,10 +208,10 @@ require __DIR__ . '/includes/layout_header.php';
             <button type="button" class="btn btn--ghost btn--xs btn-edit-cli"
                     data-json="<?= e(json_encode($s, JSON_UNESCAPED_UNICODE)) ?>">Editar</button>
             <?php if (tieneRol('admin')): ?>
-              <form method="post" class="inline" onsubmit="return confirm('Eliminar a <?= e($s['cliente_nombre']) ?>?');">
+              <form method="post" class="inline" onsubmit="return confirm('¿Archivar a <?= e($s['cliente_nombre']) ?>? Se puede restaurar desde Archivo.');">
                 <?= csrfField() ?><input type="hidden" name="op" value="eliminar">
                 <input type="hidden" name="sid" value="<?= (int)$s['id'] ?>">
-                <button class="btn btn--danger btn--xs">Eliminar</button>
+                <button class="btn btn--danger btn--xs">Archivar</button>
               </form>
             <?php endif; ?>
           <?php endif; ?>

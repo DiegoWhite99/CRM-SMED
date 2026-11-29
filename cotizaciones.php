@@ -40,30 +40,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect($volver);
         }
 
-        // Leemos antes de borrar para poder dejar rastro de QUE se borro.
-        $in = implode(',', array_fill(0, count($ids), '?'));
-        $st = db()->prepare("SELECT * FROM cotizaciones WHERE id IN ($in) AND tipo = ?");
-        $st->execute([...$ids, $tipo]);
-        $docs = $st->fetchAll();
-
-        if (!$docs) {
+        // v2: nada se borra. Se ARCHIVA (sale de listas y metricas, se restaura desde Archivo).
+        $n = archivar($tipo, $ids);
+        if (!$n) {
             flash('No se encontraron los documentos.', 'error');
             redirect($volver);
         }
-
-        $idsReales = array_column($docs, 'id');
-        $in2 = implode(',', array_fill(0, count($idsReales), '?'));
-        db()->prepare("DELETE FROM cotizaciones WHERE id IN ($in2)")->execute($idsReales);
-
-        foreach ($docs as $d) {
-            registrarLog('eliminar', $tipo, (int)$d['id'], resumenDoc($d), [
-                'numero' => $d['numero'], 'cliente' => $d['cliente_nombre'],
-                'total'  => $d['total'],  'estado'  => $d['estado'],
-            ]);
-        }
-
-        $n = count($docs);
-        flash($n === 1 ? 'Documento eliminado.' : "$n documentos eliminados.");
+        flash($n === 1 ? 'Documento archivado. Puedes restaurarlo desde Archivo.' : "$n documentos archivados. Puedes restaurarlos desde Archivo.");
         redirect($volver);
     }
 }
@@ -81,7 +64,7 @@ $maxTot  = trim($_GET['max'] ?? '');
 $esFecha = fn($f) => $f !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $f) === 1;
 
 $sql = 'SELECT c.*, u.nombre AS autor FROM cotizaciones c
-        LEFT JOIN usuarios u ON u.id=c.usuario_id WHERE c.tipo = ?';
+        LEFT JOIN usuarios u ON u.id=c.usuario_id WHERE c.tipo = ? AND c.archivado_en IS NULL';
 $params = [$tipo];
 
 if (in_array($fEstado, ['borrador','enviada','aprobada','rechazada'], true)) {
@@ -200,7 +183,7 @@ require __DIR__ . '/includes/layout_header.php';
         <input type="checkbox" id="chkTodos"> Seleccionar todo
       </label>
       <span class="muted" id="loteInfo">0 seleccionados</span>
-      <button type="submit" class="btn btn--danger btn--sm" id="btnLote" disabled>Eliminar seleccionados</button>
+      <button type="submit" class="btn btn--danger btn--sm" id="btnLote" disabled>Archivar seleccionados</button>
     </div>
   <?php endif; ?>
 
@@ -241,7 +224,7 @@ require __DIR__ . '/includes/layout_header.php';
           <?php endif; ?>
           <?php if ($puedeEliminar): ?>
             <button type="button" class="btn btn--danger btn--xs btn-del-uno"
-                    data-id="<?= (int)$c['id'] ?>" data-doc="<?= e($c['numero'] ?: $c['cliente_nombre']) ?>">Eliminar</button>
+                    data-id="<?= (int)$c['id'] ?>" data-doc="<?= e($c['numero'] ?: $c['cliente_nombre']) ?>">Archivar</button>
           <?php endif; ?>
         </td>
       </tr>
@@ -269,7 +252,7 @@ require __DIR__ . '/includes/layout_header.php';
 
   document.querySelectorAll('.btn-del-uno').forEach((b) => {
     b.addEventListener('click', () => {
-      if (!confirm('Eliminar "' + b.dataset.doc + '"? Esta accion no se puede deshacer.')) return;
+      if (!confirm('¿Archivar "' + b.dataset.doc + '"? Sale de la lista, pero se conserva y se puede restaurar desde Archivo.')) return;
       document.getElementById('unoId').value = b.dataset.id;
       document.getElementById('formUno').submit();
     });
@@ -291,7 +274,7 @@ require __DIR__ . '/includes/layout_header.php';
   window.confirmarLote = function (form) {
     const n = cajas().filter((c) => c.checked).length;
     if (n === 0) return false;
-    return confirm('Eliminar ' + n + ' documento(s)? Esta accion no se puede deshacer.');
+    return confirm('¿Archivar ' + n + ' documento(s)? Se conservan y se pueden restaurar desde Archivo.');
   };
 })();
 </script>

@@ -33,6 +33,9 @@ return [
     //     'charset' => 'utf8mb4',
     // ],
 
+    // --- Agente financiero (Groq): la clave va en el archivo .env -----
+    //     (copia .env.example como .env y pega GROQ_API_KEY=...)
+
     // --- Aplicacion ---
     'app' => [
         'nombre'   => 'CRM SMED',

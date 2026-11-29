@@ -130,7 +130,7 @@ function resumenClientes(string $rol = 'cliente'): array
     $descarte = $cfg['descarte'];
 
     $porEstado = array_fill_keys(array_keys($cfg['estados']), 0);
-    $st = $pdo->prepare('SELECT estado, COUNT(*) n FROM clientes WHERE rol = ? GROUP BY estado');
+    $st = $pdo->prepare('SELECT estado, COUNT(*) n FROM clientes WHERE rol = ? AND archivado_en IS NULL GROUP BY estado');
     $st->execute([$rol]);
     foreach ($st as $row) {
         if (array_key_exists($row['estado'], $porEstado)) {
@@ -143,26 +143,28 @@ function resumenClientes(string $rol = 'cliente'): array
     $enEmbudo = $total - $activos - ($porEstado[$descarte] ?? 0);
 
     $q = fn($sql) => (function ($s, $r) { $s->execute([$r]); return (int)$s->fetchColumn(); })($pdo->prepare($sql), $rol);
-    $naturales = $q("SELECT COUNT(*) FROM clientes WHERE rol=? AND tipo_cliente='natural'");
-    $juridicas = $q("SELECT COUNT(*) FROM clientes WHERE rol=? AND tipo_cliente='juridica'");
+    $naturales = $q("SELECT COUNT(*) FROM clientes WHERE rol=? AND tipo_cliente='natural' AND archivado_en IS NULL");
+    $juridicas = $q("SELECT COUNT(*) FROM clientes WHERE rol=? AND tipo_cliente='juridica' AND archivado_en IS NULL");
 
     $prospectos = (int)$pdo->query('SELECT COUNT(*) FROM prospectos')->fetchColumn();
     $sinTrabajar = (int)$pdo->query('SELECT COUNT(*) FROM prospectos WHERE promovido = 0')->fetchColumn();
 
     // Seguimientos con fecha: vencidos (ya pasaron) y proximos 7 dias.
+    // v2: tambien cuentan los clientes ya cerrados (post-venta); solo se
+    // excluyen los descartados.
     $st = $pdo->prepare(
         "SELECT COUNT(*) FROM clientes
          WHERE rol=? AND proximo_seguimiento IS NOT NULL AND proximo_seguimiento < CURDATE()
-           AND estado NOT IN (?, ?)"
+           AND estado <> ? AND archivado_en IS NULL"
     );
-    $st->execute([$rol, $exito, $descarte]);
+    $st->execute([$rol, $descarte]);
     $vencidos = (int)$st->fetchColumn();
     $st = $pdo->prepare(
         "SELECT COUNT(*) FROM clientes
          WHERE rol=? AND proximo_seguimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
-           AND estado NOT IN (?, ?)"
+           AND estado <> ? AND archivado_en IS NULL"
     );
-    $st->execute([$rol, $exito, $descarte]);
+    $st->execute([$rol, $descarte]);
     $proximos = (int)$st->fetchColumn();
 
     // Tasa de cierre: de los que salieron del ciclo, cuantos quedaron activos.
@@ -235,4 +237,126 @@ function vinculoUrl(array $v): ?string
 function vinculoIcono(string $tipo): string
 {
     return ['servicio' => '🛠️', 'producto' => '📦', 'proyecto' => '🚀', 'cotizacion' => '🧾'][$tipo] ?? '🔗';
+}
+
+/* ===================================================================== *
+ *  ORDENES DE PAGO -> CLIENTES  (v2.0.0)
+ *  A quien se le emite una orden de pago ES cliente: aparece solo en el
+ *  modulo Clientes, en estado "Cliente", con la orden vinculada y un
+ *  seguimiento post-venta agendado.
+ * ===================================================================== */
+
+/** Dias hasta el primer seguimiento post-venta de un cliente nuevo por orden. */
+const SEGUIMIENTO_POSTVENTA_DIAS = 7;
+
+/** Solo digitos de un NIT/cedula (para comparar "901.958.992-1" con "9019589921"). */
+function idNormalizado(?string $nit): string
+{
+    return preg_replace('/\D/', '', (string)$nit);
+}
+
+/**
+ * Enlaza una orden de pago con su cliente; si no existe, lo crea.
+ * Busca por NIT/cedula y, si no, por nombre exacto (sin mayusculas/espacios).
+ * Devuelve el id del cliente o null.
+ */
+function sincronizarClienteDeOrden(int $ordenId): ?int
+{
+    try {
+        $pdo = db();
+        $st = $pdo->prepare("SELECT * FROM cotizaciones WHERE id = ? AND tipo = 'orden' AND archivado_en IS NULL");
+        $st->execute([$ordenId]);
+        $o = $st->fetch();
+        if (!$o || trim($o['cliente_nombre']) === '') {
+            return null;
+        }
+        if ($o['cliente_id']) {
+            return (int)$o['cliente_id'];
+        }
+
+        $nit = idNormalizado($o['cliente_nit']);
+        $cid = null;
+        if (strlen($nit) >= 5) {
+            $st = $pdo->prepare("SELECT id FROM clientes WHERE rol = 'cliente' AND archivado_en IS NULL
+                                    AND REGEXP_REPLACE(COALESCE(numero_identificacion,''), '[^0-9]', '') = ?
+                                  ORDER BY id LIMIT 1");
+            $st->execute([$nit]);
+            $cid = $st->fetchColumn() ?: null;
+        }
+        if (!$cid) {
+            $st = $pdo->prepare("SELECT id FROM clientes WHERE rol = 'cliente' AND archivado_en IS NULL
+                                    AND LOWER(TRIM(razon_social)) = LOWER(TRIM(?)) ORDER BY id LIMIT 1");
+            $st->execute([$o['cliente_nombre']]);
+            $cid = $st->fetchColumn() ?: null;
+        }
+
+        $numero = $o['numero'] ?: ('#' . $ordenId);
+        $nuevo = false;
+        if ($cid) {
+            $cid = (int)$cid;
+            $st = $pdo->prepare('SELECT estado, proximo_seguimiento FROM clientes WHERE id = ?');
+            $st->execute([$cid]);
+            $c = $st->fetch();
+            if ($c['estado'] !== 'cliente') {
+                $pdo->prepare("UPDATE clientes SET estado = 'cliente' WHERE id = ?")->execute([$cid]);
+                registrarSeguimiento($cid, 'estado', "Estado -> Cliente (se le emitio la orden de pago $numero)", 'cliente');
+            }
+            if (!$c['proximo_seguimiento']) {
+                $pdo->prepare('UPDATE clientes SET proximo_seguimiento = DATE_ADD(CURDATE(), INTERVAL ? DAY) WHERE id = ?')
+                    ->execute([SEGUIMIENTO_POSTVENTA_DIAS, $cid]);
+            }
+        } else {
+            $pdo->prepare(
+                "INSERT INTO clientes
+                   (rol, razon_social, tipo_cliente, numero_identificacion, contacto, correo, telefono,
+                    municipio, direccion, estado, origen, proximo_seguimiento, responsable_id)
+                 VALUES ('cliente', ?, ?, ?, ?, ?, ?, ?, ?, 'cliente', 'cotizacion',
+                         DATE_ADD(CURDATE(), INTERVAL ? DAY), ?)"
+            )->execute([
+                trim($o['cliente_nombre']),
+                $o['segmento'] === 'B2B' ? 'juridica' : 'natural',
+                trim((string)$o['cliente_nit']) ?: null,
+                trim((string)$o['cliente_contacto']) ?: null,
+                trim((string)$o['cliente_email']) ?: null,
+                trim((string)$o['cliente_telefono']) ?: null,
+                trim((string)$o['cliente_ciudad']) ?: null,
+                trim((string)$o['cliente_direccion']) ?: null,
+                SEGUIMIENTO_POSTVENTA_DIAS,
+                $o['usuario_id'] ?: null,
+            ]);
+            $cid = (int)$pdo->lastInsertId();
+            $nuevo = true;
+            registrarLog('crear', 'cliente', $cid, trim($o['cliente_nombre']) . " (automatico: orden de pago $numero)");
+        }
+
+        $pdo->prepare('UPDATE cotizaciones SET cliente_id = ? WHERE id = ?')->execute([$cid, $ordenId]);
+        if ($o['origen_id']) {
+            $pdo->prepare('UPDATE cotizaciones SET cliente_id = ? WHERE id = ? AND cliente_id IS NULL')
+                ->execute([$cid, (int)$o['origen_id']]);
+        }
+        $pdo->prepare("INSERT IGNORE INTO cliente_vinculos (cliente_id, tipo, ref_id, etiqueta, nota)
+                       VALUES (?, 'cotizacion', ?, ?, 'Orden de pago emitida')")
+            ->execute([$cid, $ordenId, $numero . ' · ' . $o['cliente_nombre']]);
+        registrarSeguimiento($cid, 'nota', ($nuevo ? 'Cliente creado automaticamente: ' : '')
+            . "Orden de pago $numero emitida por " . money($o['total']) . '. Seguimiento post-venta agendado.');
+        return $cid;
+    } catch (Throwable $e) {
+        return null;   // nunca debe tumbar la emision de la orden
+    }
+}
+
+/** Sincroniza todas las ordenes que aun no tienen cliente (se llama al abrir Clientes). */
+function sincronizarClientesPendientes(): int
+{
+    try {
+        $ids = db()->query("SELECT id FROM cotizaciones WHERE tipo = 'orden' AND cliente_id IS NULL
+                              AND archivado_en IS NULL AND estado <> 'rechazada' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+    } catch (PDOException $e) {
+        return 0;
+    }
+    $n = 0;
+    foreach ($ids as $id) {
+        if (sincronizarClienteDeOrden((int)$id)) { $n++; }
+    }
+    return $n;
 }

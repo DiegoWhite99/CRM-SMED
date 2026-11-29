@@ -22,3 +22,14 @@ require __DIR__ . '/permisos.php';
 require __DIR__ . '/proyectos.php';   // la campanita de avisos vive en la cabecera
 require __DIR__ . '/clientes.php';    // helpers del modulo de clientes/prospectos
 require __DIR__ . '/finanzas.php';    // helpers del modulo de control de gastos
+require __DIR__ . '/archivo.php';     // v2: archivado (nada se borra) + purgas programadas
+require __DIR__ . '/catalogo.php';    // v2: nomenclatura SD/SN/SS-### + import/export
+
+// Version de la plataforma (se muestra en el pie y en el menu).
+const APP_VERSION = '2.0.0';
+
+// Mantenimiento perezoso (no hay cron en hosting compartido): programa las
+// eliminaciones de archivados que cumplen 2 años y ejecuta las aprobadas.
+if (usuarioActual()) {
+    revisarPurgas();
+}

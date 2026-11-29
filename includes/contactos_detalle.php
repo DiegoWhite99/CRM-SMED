@@ -160,10 +160,10 @@ $timeline = $stT->fetchAll();
 
 $catServicios = $catProductos = $catProyectos = $catCotis = [];
 if ($puedeEditar) {
-    $catServicios = db()->query('SELECT id, CONCAT(codigo," · ",nombre) t FROM servicios WHERE activo=1 ORDER BY nombre')->fetchAll();
-    $catProductos = db()->query('SELECT id, nombre t FROM productos WHERE activo=1 ORDER BY nombre')->fetchAll();
-    $catProyectos = db()->query('SELECT id, nombre t FROM proyectos ORDER BY nombre')->fetchAll();
-    $catCotis     = db()->query('SELECT id, CONCAT(COALESCE(numero,"s/n")," · ",cliente_nombre) t FROM cotizaciones ORDER BY id DESC LIMIT 100')->fetchAll();
+    $catServicios = db()->query('SELECT id, CONCAT(codigo," · ",nombre) t FROM servicios WHERE activo=1 AND archivado_en IS NULL ORDER BY codigo')->fetchAll();
+    $catProductos = db()->query('SELECT id, CONCAT(COALESCE(codigo,"")," · ",nombre) t FROM productos WHERE activo=1 AND archivado_en IS NULL ORDER BY codigo')->fetchAll();
+    $catProyectos = db()->query('SELECT id, nombre t FROM proyectos WHERE archivado_en IS NULL ORDER BY nombre')->fetchAll();
+    $catCotis     = db()->query('SELECT id, CONCAT(COALESCE(numero,"s/n")," · ",cliente_nombre) t FROM cotizaciones WHERE archivado_en IS NULL ORDER BY id DESC LIMIT 100')->fetchAll();
 }
 
 $otro = rolConfig($cfg['otro_rol']);
@@ -183,6 +183,11 @@ require __DIR__ . '/layout_header.php';
     <span class="badge"><?= e(tipoClienteLabel($c['tipo_cliente'])) ?></span>
     <span class="badge">Origen: <?= e(ucfirst($c['origen'])) ?></span>
   </div>
+  <?php if (!empty($c['archivado_en'])): ?>
+    <div class="flash flash--error" style="flex-basis:100%">📦 Registro <strong>archivado</strong> el
+      <?= e(date('d/m/Y', strtotime($c['archivado_en']))) ?>. No aparece en listas.
+      <?php if (puede('archivo')): ?><a href="archivo.php?ent=<?= e($cfg['rol']) ?>">Restaurar desde Archivo</a><?php endif; ?></div>
+  <?php endif; ?>
   <div class="acciones">
     <a href="<?= e($cfg['lista']) ?>" class="btn btn--ghost btn--sm">&larr; <?= e($cfg['titulo']) ?></a>
     <?php if ($puedeEditar): ?>
@@ -193,10 +198,10 @@ require __DIR__ . '/layout_header.php';
         <button class="btn btn--ghost btn--sm">Convertir en <?= e($otro['singular']) ?></button>
       </form>
       <form method="post" class="inline"
-            onsubmit="return confirm('¿Eliminar a <?= e($c['razon_social']) ?>? Su seguimiento y vinculos se borran.');">
+            onsubmit="return confirm('¿Archivar a <?= e($c['razon_social']) ?>? Se conserva con su seguimiento y se puede restaurar desde Archivo.');">
         <?= csrfField() ?><input type="hidden" name="op" value="eliminar">
         <input type="hidden" name="id" value="<?= $id ?>">
-        <button formaction="<?= e($cfg['lista']) ?>" class="btn btn--danger btn--sm">Eliminar</button>
+        <button formaction="<?= e($cfg['lista']) ?>" class="btn btn--danger btn--sm">Archivar</button>
       </form>
     <?php endif; ?>
   </div>

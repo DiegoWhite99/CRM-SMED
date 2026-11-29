@@ -13,6 +13,12 @@ const AUDIT_ACCIONES = [
     'login'         => 'Inicio sesion',
     'login_fallido' => 'Login fallido',
     'consulta_sql'  => 'Consulta SQL',
+    'archivar'      => 'Archivo',
+    'restaurar'     => 'Restauro',
+    'purgar'        => 'Elimino definitivamente',
+    'importar'      => 'Importo',
+    'exportar'      => 'Exporto',
+    'consulta_ia'   => 'Consulto al agente',
 ];
 
 const AUDIT_ENTIDADES = [
@@ -24,8 +30,10 @@ const AUDIT_ENTIDADES = [
     'proyecto'   => 'Proyecto',
     'suscripcion'=> 'Cliente de plataforma',
     'cliente'    => 'Cliente',
+    'proveedor'  => 'Proveedor',
     'prospecto'  => 'Prospecto (Camara)',
     'movimiento' => 'Movimiento (finanzas)',
+    'gasto_fijo' => 'Gasto fijo',
     'usuario'    => 'Usuario',
     'sistema'    => 'Sistema',
 ];

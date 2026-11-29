@@ -20,11 +20,11 @@ function metricas(int $meses = 12): array
             SUM(estado = 'aprobada')                                   AS n_aprobadas,
             IFNULL(SUM(CASE WHEN estado='aprobada' THEN total END), 0) AS aprobado,
             IFNULL(SUM(CASE WHEN estado='aprobada' THEN utilidad_total END), 0) AS utilidad
-         FROM cotizaciones WHERE tipo = 'cotizacion'"
+         FROM cotizaciones WHERE tipo = 'cotizacion' AND archivado_en IS NULL"
     )->fetch();
 
     $ordenes = $pdo->query(
-        "SELECT COUNT(*) AS n, IFNULL(SUM(total),0) AS suma FROM cotizaciones WHERE tipo='orden'"
+        "SELECT COUNT(*) AS n, IFNULL(SUM(total),0) AS suma FROM cotizaciones WHERE tipo='orden' AND archivado_en IS NULL"
     )->fetch();
 
     $kpi['conversion'] = $kpi['n_cot'] > 0
@@ -41,7 +41,7 @@ function metricas(int $meses = 12): array
         "SELECT DATE_FORMAT(creado_en, '%Y-%m') AS ym,
                 COUNT(*) AS n, IFNULL(SUM(total),0) AS suma
            FROM cotizaciones
-          WHERE tipo = 'cotizacion'
+          WHERE tipo = 'cotizacion' AND archivado_en IS NULL
             AND creado_en >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL ? MONTH), '%Y-%m-01')
           GROUP BY ym"
     );
@@ -67,7 +67,7 @@ function metricas(int $meses = 12): array
 
     // --- Cotizaciones por estado -------------------------------------------
     $estados = ['borrador' => 0, 'enviada' => 0, 'aprobada' => 0, 'rechazada' => 0];
-    foreach ($pdo->query("SELECT estado, COUNT(*) n FROM cotizaciones WHERE tipo='cotizacion' GROUP BY estado") as $r) {
+    foreach ($pdo->query("SELECT estado, COUNT(*) n FROM cotizaciones WHERE tipo='cotizacion' AND archivado_en IS NULL GROUP BY estado") as $r) {
         $estados[$r['estado']] = (int)$r['n'];
     }
 
@@ -80,7 +80,7 @@ function metricas(int $meses = 12): array
     $topClientes = $pdo->query(
         "SELECT cliente_nombre AS nombre, COUNT(*) AS n, SUM(total) AS suma
            FROM cotizaciones
-          WHERE tipo = 'cotizacion' OR origen_id IS NULL
+          WHERE (tipo = 'cotizacion' OR origen_id IS NULL) AND archivado_en IS NULL
           GROUP BY cliente_nombre ORDER BY suma DESC LIMIT 6"
     )->fetchAll();
 
@@ -88,7 +88,7 @@ function metricas(int $meses = 12): array
         "SELECT i.descripcion AS nombre, COUNT(*) AS n, SUM(i.subtotal) AS suma
            FROM cotizacion_items i
            JOIN cotizaciones c ON c.id = i.cotizacion_id
-          WHERE c.tipo = 'cotizacion' OR c.origen_id IS NULL
+          WHERE (c.tipo = 'cotizacion' OR c.origen_id IS NULL) AND c.archivado_en IS NULL
           GROUP BY i.descripcion ORDER BY suma DESC LIMIT 8"
     )->fetchAll();
 
@@ -96,7 +96,7 @@ function metricas(int $meses = 12): array
         "SELECT a.nombre, COUNT(c.id) AS n, IFNULL(SUM(c.total),0) AS suma
            FROM asuntos a
            JOIN cotizaciones c ON c.asunto_id = a.id
-          WHERE c.tipo = 'cotizacion' OR c.origen_id IS NULL
+          WHERE (c.tipo = 'cotizacion' OR c.origen_id IS NULL) AND c.archivado_en IS NULL
           GROUP BY a.id ORDER BY suma DESC LIMIT 6"
     )->fetchAll();
 
@@ -109,7 +109,7 @@ function metricas(int $meses = 12): array
                     COUNT(*) AS activos,
                     SUM(segmento='B2B') AS b2b,
                     SUM(segmento='B2C') AS b2c
-               FROM suscripciones WHERE estado = 'activo'"
+               FROM suscripciones WHERE estado = 'activo' AND archivado_en IS NULL"
         )->fetch();
         $saas['mrr']     = (float)$r['mrr'];
         $saas['activos'] = (int)$r['activos'];
@@ -121,8 +121,8 @@ function metricas(int $meses = 12): array
                     COUNT(s.id) AS n,
                     IFNULL(SUM(CASE WHEN s.periodicidad='anual' THEN s.precio/12 ELSE s.precio END),0) AS mrr
                FROM proyectos p
-               LEFT JOIN suscripciones s ON s.proyecto_id = p.id AND s.estado = 'activo'
-              WHERE p.activo = 1
+               LEFT JOIN suscripciones s ON s.proyecto_id = p.id AND s.estado = 'activo' AND s.archivado_en IS NULL
+              WHERE p.activo = 1 AND p.archivado_en IS NULL
               GROUP BY p.id
              HAVING mrr > 0
               ORDER BY mrr DESC"

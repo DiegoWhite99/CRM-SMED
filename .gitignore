@@ -1,5 +1,6 @@
 # Secretos: nunca subir la config real (vive solo en el servidor)
 includes/config.php
+.env
 
 # Entorno local de previsualizacion (Docker)
 .devlocal/
@@ -21,3 +22,6 @@ camara de comercio*.csv
 # Firma manuscrita: solo en el servidor (se sube por FTP, nunca al repo).
 # El PDF la lee si existe; si no, se genera sin firma (is_file en cotizacion_pdf.php).
 assets/img/firma-diego.png
+
+# Cache de metricas de fuentes que genera Dompdf al vuelo
+lib/dompdf/vendor/dompdf/dompdf/lib/fonts/*.ufm.json

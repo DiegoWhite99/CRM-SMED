@@ -1,6 +1,6 @@
 <?php
 /**
- * Borrado rapido de un asunto (desde el formulario de cotizacion).
+ * Archivado rapido de un asunto (desde el formulario de cotizacion). v2: ya no se borra.
  * Responde JSON. Lo llama el boton "Eliminar" que hay junto al desplegable.
  *
  * Las cotizaciones que usaban el asunto NO se tocan: conservan su texto
@@ -31,7 +31,7 @@ if ($id <= 0) {
     json(['ok' => false, 'error' => 'Elige un asunto de la lista.'], 422);
 }
 
-$st = db()->prepare('SELECT nombre FROM asuntos WHERE id = ?');
+$st = db()->prepare('SELECT nombre FROM asuntos WHERE id = ? AND archivado_en IS NULL');
 $st->execute([$id]);
 $nombre = $st->fetchColumn();
 if ($nombre === false) {
@@ -44,9 +44,9 @@ $stU->execute([$id]);
 $usos = (int)$stU->fetchColumn();
 
 try {
-    db()->prepare('DELETE FROM asuntos WHERE id = ?')->execute([$id]);
-    registrarLog('eliminar', 'asunto', $id,
-        $nombre . ($usos ? " (lo usaban $usos documento(s))" : ''), ['usos' => $usos]);
+    // v2: nada se borra. El asunto se ARCHIVA: sale del desplegable, conserva su catalogo
+    // y las cotizaciones mantienen el enlace. Se restaura desde Archivo.
+    archivar('asunto', [$id], $nombre . ($usos ? " (lo usaban $usos documento(s))" : ''));
     json(['ok' => true, 'id' => $id, 'nombre' => $nombre, 'usos' => $usos]);
 } catch (PDOException $e) {
     json(['ok' => false, 'error' => 'No se pudo eliminar el asunto.'], 500);

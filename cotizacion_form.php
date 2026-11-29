@@ -17,10 +17,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Si escribio un asunto que no estaba en la lista, se crea y queda disponible
     // para las proximas cotizaciones. Si ya existia con ese nombre, se reutiliza.
     if ($asuntoNuevo !== '') {
-        $stA = db()->prepare('SELECT id FROM asuntos WHERE nombre = ?');
+        $stA = db()->prepare('SELECT id, archivado_en FROM asuntos WHERE nombre = ?');
         $stA->execute([$asuntoNuevo]);
-        if ($existente = $stA->fetchColumn()) {
-            $asuntoId = (int)$existente;
+        if ($existente = $stA->fetch()) {
+            $asuntoId = (int)$existente['id'];
+            if ($existente['archivado_en']) restaurar('asunto', $asuntoId);   // vuelve a la lista
         } else {
             db()->prepare('INSERT INTO asuntos (nombre, activo, orden) VALUES (?, 1, 99)')
                 ->execute([$asuntoNuevo]);
@@ -132,7 +133,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             "$numero · $cliente · " . money($total),
             ['total'=>$total, 'utilidad'=>$utilidad, 'estado'=>$estado, 'items'=>$orden]);
 
-        flash($tipoDoc === 'orden' ? 'Orden de pago guardada.' : 'Cotizacion guardada.');
+        // v2: una orden de pago emitida registra al cliente en el modulo Clientes.
+        if ($tipoDoc === 'orden' && $estado !== 'rechazada') {
+            sincronizarClienteDeOrden($id);
+        }
+        flash($tipoDoc === 'orden' ? 'Orden de pago guardada. El cliente queda en Clientes para su seguimiento.' : 'Cotizacion guardada.');
         redirect('cotizacion_ver.php?id=' . $id);
     } catch (Throwable $e) {
         $pdo->rollBack();
@@ -164,16 +169,16 @@ $esOrden = $cot['tipo'] === 'orden';
 
 $catServicios = db()->query(
     'SELECT s.id, s.nombre, s.codigo, s.tipo_precio, s.precio, s.valor_visita, c.nombre AS categoria
-       FROM servicios s JOIN categorias c ON c.id=s.categoria_id WHERE s.activo=1 ORDER BY c.id, s.nombre'
+       FROM servicios s JOIN categorias c ON c.id=s.categoria_id WHERE s.activo=1 AND s.archivado_en IS NULL ORDER BY s.codigo'
 )->fetchAll();
 $catProductos = db()->query(
-    'SELECT id, nombre, codigo, costo, precio_unitario FROM productos WHERE activo=1 ORDER BY nombre'
+    'SELECT id, nombre, codigo, costo, precio_unitario FROM productos WHERE activo=1 AND archivado_en IS NULL ORDER BY codigo'
 )->fetchAll();
 
 // Asuntos (tipos de trabajo) y que lleva cada uno: el JS usa este mapa para
 // filtrar el selector "Agregar del catalogo".
 $catAsuntos = db()->query(
-    'SELECT id, nombre FROM asuntos WHERE activo=1 ORDER BY orden, nombre'
+    'SELECT id, nombre FROM asuntos WHERE activo=1 AND archivado_en IS NULL ORDER BY orden, nombre'
 )->fetchAll();
 
 $asuntoItems = [];   // [asunto_id => ['serv' => [ids], 'prod' => [ids]]]

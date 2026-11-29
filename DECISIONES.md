@@ -45,6 +45,20 @@ forma cómoda de perder dinero.
 `ON DELETE SET NULL`: si se borra la cotización, la orden **no** se borra — es un documento de
 cobro. Solo pierde el enlace.
 
+### 5. Nada se borra: se archiva (v2.0.0, 29/11/2026)
+
+**Decisión:** ningún registro se elimina desde la interfaz; pasa a **archivado** y se puede restaurar.
+La eliminación definitiva solo ocurre a los **2 años** de archivado, con aviso **5 días antes**, y
+**únicamente si un admin la aprueba**. Sin aprobación, no se borra nada.
+
+**Por qué:** un borrado accidental (o malintencionado) no debe hacer perder información del negocio;
+y la limpieza de datos viejos debe ser una decisión consciente, con respaldo descargable.
+
+### 6. Guard cuenta como Networks en los códigos (v2.0.0)
+
+Los códigos usan solo tres pilares (SD, SN, SS). **Smed Guard** (videovigilancia) va con **SN**.
+La categoría Guard se conserva para filtrar y reportar.
+
 ---
 
 ## Pendientes

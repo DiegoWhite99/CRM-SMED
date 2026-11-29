@@ -39,7 +39,8 @@ const PERMISOS = [
         'sql'      => ['Consola SQL', 'Lanzar consultas de solo lectura contra la base de datos'],
     ],
     'Administracion' => [
-        'usuarios' => ['Gestionar usuarios', 'Crear, editar y eliminar usuarios y sus permisos'],
+        'usuarios' => ['Gestionar usuarios', 'Crear, editar y archivar usuarios y sus permisos'],
+        'archivo'  => ['Ver y restaurar el archivo', 'Consultar lo archivado y devolverlo a su lugar (aprobar eliminaciones: solo admin)'],
     ],
 ];
 

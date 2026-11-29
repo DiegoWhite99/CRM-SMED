@@ -36,9 +36,12 @@ if (mb_strlen($nombre) > 120) {
 }
 
 // Si ya existe con ese nombre, se reutiliza (no se duplica).
-$st = db()->prepare('SELECT id, nombre, activo FROM asuntos WHERE nombre = ?');
+$st = db()->prepare('SELECT id, nombre, activo, archivado_en FROM asuntos WHERE nombre = ?');
 $st->execute([$nombre]);
 if ($ya = $st->fetch()) {
+    if ($ya['archivado_en']) {  // estaba archivado: vuelve a la lista
+        restaurar('asunto', (int)$ya['id']);
+    }
     if (!$ya['activo']) {  // estaba desactivado: se reactiva
         db()->prepare('UPDATE asuntos SET activo=1 WHERE id=?')->execute([$ya['id']]);
     }

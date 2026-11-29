@@ -2,6 +2,31 @@
 
 Registro fechado del trabajo en el proyecto. Entrada más reciente arriba.
 
+## 2026-11-29 · Versión 2.0.0
+
+- **Archivado en vez de borrado** en todo el CRM (`includes/archivo.php`, `archivo.php`). Purga
+  definitiva a los 2 años con aviso 5 días antes en la campanita y **aprobación obligatoria** de un
+  admin (tabla `archivo_purgas`), con respaldo Excel previo. *Verificado:* archivar → restaurar →
+  purga programada → sin aprobar no borra → aprobada borra y queda en la bitácora.
+- **Códigos SD/SN/SS-###** para servicios y productos (Guard = SN). Se renumeró el catálogo
+  (81 servicios + 5 productos); el código viejo queda en `codigo_anterior`.
+- **Órdenes de pago → Clientes** automático (`sincronizarClienteDeOrden`), con vínculo a la orden y
+  seguimiento post-venta a 7 días. *Ojo con los datos de prueba:* "SMED" y "Dario" comparten el NIT
+  901958992-1, así que quedaron como un solo cliente.
+- **Catálogo:** exportar Excel/PDF/CSV e **importar** `.xlsx`/`.csv` con vista previa
+  (`catalogo_importar.php`; lector de `.xlsx` en PHP puro, sin `ZipArchive`). *Verificado* con un
+  Excel exportado (40 filas reconocidas) y un CSV con fila nueva, actualización y error.
+- **Control de Gastos:** gastos fijos con alertas, detección automática de recurrentes, órdenes
+  pendientes con días, ingresos previos archivados, **informe mensual** con gráficas + PDF/Excel.
+- **Asesor financiero con Groq** (`openai/gpt-oss-120b`, respaldo automático a otros modelos).
+  Clave en el nuevo archivo **`.env`** (fuera de git, bloqueado por `.htaccess`).
+- Migración `database/14_v2.sql`. Respaldo local previo en el scratchpad de la sesión.
+- **Desplegado en producción** (`crm.smedtech.com.co`, por SSH + rsync, sin `setup.php`). Respaldo
+  previo en el servidor: `~/backups_crm/crm_archivos_v1_20261129_181910.tar.gz` y
+  `~/backups_crm/crm_bd_v1_20261129_181910.sql.gz`. Migración 14 aplicada; `.env` con permisos 600
+  y bloqueado por web (403). Al abrir Clientes, las 4 órdenes reales quedaron ligadas a
+  IPS Santa Martha y PROFITLINE SAS.
+
 ## 2026-07-15
 
 - **Módulo 6: Clientes y seguimiento comercial** (`clientes.php`, `cliente.php`,
