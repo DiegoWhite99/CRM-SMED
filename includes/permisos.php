@@ -14,12 +14,12 @@
 const PERMISOS = [
     'Cotizaciones y cobros' => [
         'cotizaciones'        => ['Ver y crear cotizaciones', 'Entrar a Cotizaciones y Ordenes de Pago, y crearlas'],
-        'cotizaciones_borrar' => ['Eliminar cotizaciones', 'Borrar cotizaciones y ordenes (queda en la bitacora)'],
+        'cotizaciones_borrar' => ['Archivar cotizaciones', 'Archivar cotizaciones y ordenes (se restauran desde Archivo)'],
     ],
     'Catalogo (precios)' => [
         'catalogo'        => ['Ver servicios y productos', 'Consultar el catalogo y sus precios'],
         'catalogo_editar' => ['Crear y editar precios', 'Dar de alta servicios/productos y cambiar precios'],
-        'catalogo_borrar' => ['Eliminar del catalogo', 'Borrar servicios y productos'],
+        'catalogo_borrar' => ['Archivar del catalogo', 'Archivar servicios y productos (se restauran desde Archivo)'],
     ],
     'Proyectos (plataformas)' => [
         'proyectos'        => ['Ver plataformas y clientes', 'Entrar a Proyectos y ver sus suscripciones'],

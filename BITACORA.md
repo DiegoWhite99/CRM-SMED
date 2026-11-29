@@ -2,6 +2,19 @@
 
 Registro fechado del trabajo en el proyecto. Entrada más reciente arriba.
 
+## 2026-11-29 · v2.0.2 · responsive (telefonos) + modal de usuarios
+
+- **Modal "Editar usuario"**: las casillas de permisos se salían del cuadro y no se llegaba a
+  Guardar. El `<form>` no heredaba el alto máximo del cuadro; ahora es columna flex con
+  `min-height:0`, el cuerpo se desplaza por dentro y los botones quedan siempre visibles.
+- **Responsive (≤640 px)**: barra superior sin desbordes (solo logo en ≤480 px), sin la sombra del
+  menú cerrado asomando; cabeceras con botones debajo del título; tablas que se deslizan de lado
+  (códigos y fechas en una línea); sub-pestañas en una fila deslizable; filtros de dos en dos;
+  campanita a lo ancho; modales a pantalla; informe con KPIs en 2 columnas y meses sin año.
+  *Verificado* con capturas a 390 px de Control de Gastos, informe, servicios, cotizaciones,
+  clientes, archivo y el modal de usuarios.
+- Permisos renombrados: "Eliminar" → "Archivar" (cotizaciones y catálogo).
+
 ## 2026-11-29 · Hotfix v2.0.1 · el CRM se cayó al crear el primer gasto fijo
 
 - **Causa:** `estadoGastoFijo()` comparaba `DATE_FORMAT(fecha,'%Y-%m') = ?`. En producción la

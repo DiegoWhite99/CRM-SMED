@@ -674,3 +674,94 @@ a.embudo__f:hover .embudo__t{color:var(--tinta)}
 }
 .md-tabla{margin:.4rem 0 .8rem;font-size:.86rem;background:var(--superficie)}
 .md-tabla td,.md-tabla th{padding:5px 8px}
+
+/* =====================================================================
+   Responsive v2.0.2 · telefonos (va al final para ganar en la cascada)
+   ===================================================================== */
+@media(max-width:900px){
+  /* El menu cerrado no debe dejar asomar su sombra en el borde derecho. */
+  .sidebar:not(.is-open){box-shadow:none;visibility:hidden}
+  .sidebar{transition:transform .22s ease,visibility .22s}
+}
+@media(max-width:640px){
+  .container{padding:16px 14px}
+  .topbar{padding:10px 14px;gap:8px}
+  .topbar__user{gap:6px;flex-shrink:0}
+  .topbar__user .btn--sm{padding:7px 10px}
+
+  /* Cabecera de pagina: titulo arriba, botones debajo alineados a la izquierda */
+  .page-head{flex-direction:column;align-items:stretch;gap:10px}
+  .page-head h1{font-size:1.3rem}
+  .page-head .acciones{justify-content:flex-start;flex-wrap:wrap;white-space:normal;gap:6px}
+
+  /* Tablas: se desplazan de lado en vez de aplastarse; codigos y fechas en una linea */
+  .table-wrap{-webkit-overflow-scrolling:touch}
+  .table-wrap>.table{min-width:620px}
+  .table th,.table td{padding:9px 10px}
+  .table code{white-space:nowrap}
+  .table td:first-child{white-space:nowrap}
+
+  /* Sub-pestañas (catalogo, archivo): una sola fila deslizable */
+  .subnav{overflow-x:auto;flex-wrap:nowrap!important;scrollbar-width:none;margin-left:-14px;margin-right:-14px;padding:0 14px}
+  .subnav::-webkit-scrollbar{display:none}
+  .subnav a{white-space:nowrap;padding:10px 12px;flex-shrink:0}
+
+  /* Filtros: buscador a lo ancho, selects de dos en dos */
+  .filtros input[type=search]{flex-basis:100%;min-width:0}
+  .filtros select{flex:1 1 40%;min-width:0}
+
+  /* Selector de mes */
+  .mes-nav{flex-wrap:wrap;gap:8px}
+  .mes-nav>strong{display:none}
+  .mes-nav form{flex:1}
+  .mes-nav input[type="month"]{width:100%}
+
+  /* Campanita: panel a lo ancho de la pantalla */
+  .notif__panel{position:fixed;top:62px;left:10px;right:10px;width:auto;max-width:none}
+
+  /* Modales */
+  .modal{padding:10px;align-items:flex-start}
+  .modal__card{padding:18px 16px;max-height:calc(100vh - 20px);overflow-y:auto}
+  .modal__acciones{flex-wrap:wrap}
+
+  /* Control de Gastos */
+  .fijos-grid{grid-template-columns:1fr}
+  .aviso-purga .acciones{white-space:normal;flex-wrap:wrap;justify-content:flex-start}
+  .agente{padding:14px 12px}
+  .agente__cab h2 small{display:block}
+  .agente__msg{padding:9px 11px;font-size:.9rem}
+  .agente__msg--ia{overflow-x:auto}
+  .agente__msg--yo{max-width:92%}
+  .agente__chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+  .agente__chips button{white-space:nowrap;flex-shrink:0}
+
+  /* Informe mensual */
+  .inf-kpis{grid-template-columns:1fr 1fr;gap:8px}
+  .inf-kpi{padding:10px}
+  .inf-kpi__num{font-size:1.05rem}
+  .graf-grid{grid-template-columns:1fr}
+  .graf-doble{height:150px;gap:3px}
+  .graf-doble__col .graf-mes__lbl{font-size:.56rem;white-space:nowrap}
+  .graf-leyenda{flex-wrap:wrap}
+}
+@media(max-width:480px){
+  /* No cabe el nombre largo junto a los botones: queda solo el logo */
+  .logo{display:none}
+  .inf-kpis{grid-template-columns:1fr}
+}
+
+/* Modales: el <form> hereda el alto maximo del cuadro, asi el cuerpo
+   (.modal__cuerpo) se desplaza por dentro y los botones quedan a la vista.
+   Sin esto, en "Editar usuario" las casillas de permisos se salian del cuadro. */
+.modal__card>form{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+.modal__cuerpo{min-height:0}
+.modal__card{overflow-y:auto}                 /* modales sin cuerpo: el cuadro entero se desplaza */
+.modal__card:has(.modal__cuerpo){overflow:hidden}
+.subnav--wrap{flex-wrap:wrap}
+@media(max-width:640px){ .subnav--wrap{flex-wrap:nowrap} }
+/* Las rejillas de graficas no deben ensancharse por su contenido. */
+.graf-grid>*{min-width:0}
+.graf-doble__col{overflow:hidden}
+@media(max-width:480px){ .inf-kpis{grid-template-columns:1fr 1fr} }
+@media(max-width:360px){ .inf-kpis{grid-template-columns:1fr} }
+@media(max-width:640px){ .graf-anio{display:none} .graf-doble__col .graf-mes__lbl{font-size:.6rem} }

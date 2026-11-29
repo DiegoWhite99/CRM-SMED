@@ -195,7 +195,7 @@ require __DIR__ . '/includes/layout_header.php';
             <span class="graf-doble__b graf-doble__b--in" style="height:<?= round($s['base'] / $maxSerie * 100) ?>%"></span>
             <span class="graf-doble__b graf-doble__b--out" style="height:<?= round($s['egresos'] / $maxSerie * 100) ?>%"></span>
           </div>
-          <span class="graf-mes__lbl"<?= $s['mes'] === $mes ? ' style="font-weight:700;color:var(--azul)"' : '' ?>><?= e($s['etiqueta']) ?></span>
+          <span class="graf-mes__lbl"<?= $s['mes'] === $mes ? ' style="font-weight:700;color:var(--azul)"' : '' ?>><?php [$mm, $aa] = explode(' ', $s['etiqueta']) + [1 => '']; ?><?= e($mm) ?><span class="graf-anio"> <?= e($aa) ?></span></span>
         </div>
       <?php endforeach; ?>
     </div>

@@ -112,7 +112,7 @@ require __DIR__ . '/includes/layout_header.php';
   <?php endforeach; ?>
 <?php endif; ?>
 
-<nav class="subnav" style="flex-wrap:wrap">
+<nav class="subnav subnav--wrap">
   <?php foreach (ARCHIVABLES as $e => $cfg): ?>
     <a href="archivo.php?ent=<?= e($e) ?>" class="<?= $e === $ent ? 'is-active' : '' ?>">
       <?= e($cfg['titulo']) ?> <span class="muted">(<?= (int)$conteo[$e] ?>)</span></a>
