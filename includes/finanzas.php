@@ -175,9 +175,11 @@ function estadoGastoFijo(array $g, string $mes): array
         $aplica = false;
     }
 
+    // Rango de fechas (no comparar textos: en produccion la colacion de la
+    // conexion difiere de la de la tabla y "=" entre textos revienta).
     $st = db()->prepare("SELECT COALESCE(SUM(monto),0) FROM movimientos
-                          WHERE gasto_fijo_id = ? AND archivado_en IS NULL AND DATE_FORMAT(fecha,'%Y-%m') = ?");
-    $st->execute([(int)$g['id'], $mes]);
+                          WHERE gasto_fijo_id = ? AND archivado_en IS NULL AND fecha BETWEEN ? AND ?");
+    $st->execute([(int)$g['id'], sprintf('%04d-%02d-01', $y, $m), sprintf('%04d-%02d-%02d', $y, $m, $ultimo)]);
     $pagado = (int)$st->fetchColumn();
 
     $dias = (int)floor((strtotime($vence) - strtotime(date('Y-m-d'))) / 86400);

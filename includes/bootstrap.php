@@ -26,7 +26,7 @@ require __DIR__ . '/archivo.php';     // v2: archivado (nada se borra) + purgas 
 require __DIR__ . '/catalogo.php';    // v2: nomenclatura SD/SN/SS-### + import/export
 
 // Version de la plataforma (se muestra en el pie y en el menu).
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.0.1';
 
 // Mantenimiento perezoso (no hay cron en hosting compartido): programa las
 // eliminaciones de archivados que cumplen 2 años y ejecuta las aprobadas.

@@ -2,6 +2,16 @@
 
 Registro fechado del trabajo en el proyecto. Entrada más reciente arriba.
 
+## 2026-11-29 · Hotfix v2.0.1 · el CRM se cayó al crear el primer gasto fijo
+
+- **Causa:** `estadoGastoFijo()` comparaba `DATE_FORMAT(fecha,'%Y-%m') = ?`. En producción la
+  colación de la conexión (`utf8mb4_general_ci`) no coincide con la de las tablas
+  (`utf8mb4_unicode_ci`) → error 1267 "Illegal mix of collations". Como la campanita revisa los
+  gastos fijos en la cabecera, se cayeron todas las páginas en cuanto existió el primer gasto fijo.
+  En local (Docker) no se reproducía.
+- **Arreglo:** comparar por rango de fechas (`fecha BETWEEN ? AND ?`). *Verificado en producción:*
+  finanzas, informe, inicio, archivo (con búsqueda), clientes, órdenes y servicios cargan bien.
+
 ## 2026-11-29 · Versión 2.0.0
 
 - **Archivado en vez de borrado** en todo el CRM (`includes/archivo.php`, `archivo.php`). Purga
